@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/CustomLink";
 import { PlusCircle, BookOpen, ShieldCheck } from "lucide-react";
 
 export default function SellBannerSection() {

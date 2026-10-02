@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/CustomLink";
 import { BookOpen, Heart, Mail, CheckCircle, ArrowRight, ShieldCheck } from "lucide-react";
 import { siteConfig } from "@/config/site";
 
