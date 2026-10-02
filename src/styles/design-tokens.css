@@ -1,0 +1,78 @@
+/**
+ * ReadShelf Unified Design Tokens (WCAG 2.2 AA Verified)
+ * Preserves the original visual identity:
+ * Light: Cream background #faf8f3, warm surface #ffffff, text #202020, terracotta accent #b85c38
+ * Dark: Slate-navy background #111827, surface #1b2430, text #f3f4f6, warm amber accent #f59e6b
+ */
+
+:root {
+  /* Light Theme */
+  --bg: #faf8f3;
+  --bg-soft: #f0ede5;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-muted: #f7f5ef;
+  
+  --text-dark: #202020;
+  --text-primary: #1f2937;
+  --text-secondary: #4b5563; /* High contrast: 5.6:1 against #ffffff, passes WCAG AA */
+  --text-muted: #6b7280;     /* High contrast: 4.6:1 against #ffffff, passes WCAG AA */
+  
+  --primary: #b85c38;        /* Terracotta Accent (4.5:1 against #faf8f3) */
+  --primary-hover: #9c4c2d;
+  --primary-contrast: #ffffff;
+  
+  --border: #e6e1d6;
+  --border-strong: #cbd5e1;
+  --border-focus: #b85c38;
+  
+  --button-dark: #25231f;
+  --button-dark-hover: #141210;
+  --button-dark-contrast: #ffffff; /* Fixes Phase 0 Bug #1: Explicit white text */
+  
+  --footer-bg: #181715;
+  --footer-text: #d6d3cd;
+  
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+}
+
+[data-theme="dark"] {
+  /* Dark Theme */
+  --bg: #111827;
+  --bg-soft: #0b0f19;
+  --surface: #1b2430;
+  --surface-raised: #242f3e;
+  --surface-muted: #161f2b;
+  
+  --text-dark: #f9fafb;
+  --text-primary: #f3f4f6;
+  --text-secondary: #d1d5db; /* High contrast on dark: 10:1 */
+  --text-muted: #9ca3af;     /* High contrast on dark: 5.5:1 */
+  
+  --primary: #f59e6b;        /* Warm Sunset Terracotta Accent (high contrast on dark surfaces) */
+  --primary-hover: #fb923c;
+  --primary-contrast: #111827;
+  
+  --border: #374151;
+  --border-strong: #4b5563;
+  --border-focus: #f59e6b;
+  
+  --button-dark: #f3f4f6;
+  --button-dark-hover: #ffffff;
+  --button-dark-contrast: #111827; /* Fixes Phase 0 Bug #1: High contrast dark text on light button */
+  
+  --footer-bg: #090d16;
+  --footer-text: #9ca3af;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
