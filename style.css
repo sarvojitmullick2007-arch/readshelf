@@ -8,10 +8,59 @@ html {
     scroll-behavior: smooth;
 }
 
+:root {
+    --bg: #faf8f3;
+    --bg-soft: #f0ede5;
+    --surface: #ffffff;
+    --surface-strong: #202020;
+    --text: #202020;
+    --text-soft: #555;
+    --text-muted: #666;
+    --text-light: #aaa;
+    --border: #e8e4dc;
+    --border-strong: #ddd;
+    --shadow: rgba(0, 0, 0, 0.08);
+    --primary: #b85c38;
+    --primary-contrast: #ffffff;
+    --button-dark: #202020;
+    --nav-bg: #faf8f3;
+    --feature-bg: #25231f;
+    --feature-card: #ffffff;
+    --search-bg: #ffffff;
+    --modal-bg: #ffffff;
+    --modal-input: #ffffff;
+    --modal-text: #202020;
+}
+
+body.dark-mode {
+    --bg: #111827;
+    --bg-soft: #1f2937;
+    --surface: #1b2430;
+    --surface-strong: #f3f4f6;
+    --text: #f3f4f6;
+    --text-soft: #d1d5db;
+    --text-muted: #c7ced8;
+    --text-light: #9ca3af;
+    --border: #2f3b4d;
+    --border-strong: #3a465a;
+    --shadow: rgba(0, 0, 0, 0.35);
+    --primary: #f59e6b;
+    --primary-contrast: #111827;
+    --button-dark: #f3f4f6;
+    --nav-bg: #111827;
+    --feature-bg: #0f172a;
+    --feature-card: #1b2430;
+    --search-bg: #1b2430;
+    --modal-bg: #1b2430;
+    --modal-input: #111827;
+    --modal-text: #f3f4f6;
+}
+
 body {
     font-family: "Inter", sans-serif;
-    background: #faf8f3;
-    color: #202020;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.25s ease, color 0.25s ease;
 }
 
 
@@ -23,8 +72,8 @@ body {
     align-items: center;
     justify-content: space-between;
     padding: 0 7%;
-    background: #faf8f3;
-    border-bottom: 1px solid #e8e4dc;
+    background: var(--nav-bg);
+    border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
     z-index: 100;
@@ -42,7 +91,7 @@ body {
 .logo-highlight,
 .footer-logo span,
 .modal-logo span {
-    color: #b85c38;
+    color: var(--primary);
 }
 
 .navbar nav {
@@ -52,37 +101,55 @@ body {
 
 .navbar nav a {
     text-decoration: none;
-    color: #555;
+    color: var(--text-soft);
     font-size: 14px;
     font-weight: 500;
     transition: 0.3s;
 }
 
 .navbar nav a:hover {
-    color: #b85c38;
+    color: var(--primary);
 }
 
 .nav-actions {
     display: flex;
+    align-items: center;
     gap: 10px;
 }
 
+.theme-toggle,
 .login-btn,
 .signup-btn {
     padding: 10px 20px;
     border-radius: 7px;
     cursor: pointer;
     font-weight: 600;
+    transition: 0.25s ease;
+}
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+}
+
+.theme-toggle:hover {
+    border-color: var(--primary);
+    color: var(--primary);
 }
 
 .login-btn {
     border: none;
     background: transparent;
+    color: var(--text);
 }
 
 .signup-btn {
-    background: #b85c38;
-    color: white;
+    background: var(--primary);
+    color: var(--primary-contrast);
     border: none;
 }
 
@@ -123,7 +190,7 @@ body {
 }
 
 .hero-description {
-    color: #666;
+    color: var(--text-muted);
     line-height: 1.8;
     max-width: 550px;
     margin-bottom: 30px;
@@ -132,8 +199,8 @@ body {
 .search-box {
     width: 550px;
     height: 55px;
-    background: white;
-    border: 1px solid #ddd;
+    background: var(--search-bg);
+    border: 1px solid var(--border-strong);
     border-radius: 8px;
     display: flex;
     overflow: hidden;
@@ -146,11 +213,13 @@ body {
     outline: none;
     padding: 0 20px;
     font-size: 14px;
+    color: var(--text);
+    background: transparent;
 }
 
 .search-box button {
     border: none;
-    background: #202020;
+    background: var(--button-dark);
     color: white;
     padding: 0 25px;
     cursor: pointer;
@@ -176,8 +245,9 @@ body {
 }
 
 .secondary-btn {
-    border: 1px solid #ccc;
-    background: white;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
 }
 
 
@@ -260,7 +330,7 @@ body {
 /* ================= FEATURES ================= */
 
 .features {
-    background: #25231f;
+    background: var(--feature-bg);
     color: white;
     padding: 35px 8%;
     display: grid;
@@ -323,8 +393,8 @@ body {
 }
 
 .book-card {
-    background: white;
-    border: 1px solid #e5e0d7;
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 10px;
     overflow: hidden;
     transition: 0.3s;
@@ -370,27 +440,29 @@ body {
 .book-info h3 {
     margin: 8px 0 5px;
     font-size: 17px;
+    color: var(--text);
 }
 
 .book-info p {
-    color: #777;
+    color: var(--text-soft);
     font-size: 13px;
 }
 
 .rating {
     margin: 15px 0;
     font-size: 12px;
+    color: var(--text);
 }
 
 .rating span {
-    color: #555;
+    color: var(--text-soft);
     margin-left: 5px;
 }
 
 .book-info button {
     width: 100%;
     padding: 10px;
-    background: #202020;
+    background: var(--button-dark);
     color: white;
     border: none;
     border-radius: 5px;
@@ -401,7 +473,7 @@ body {
 /* ================= CATEGORIES ================= */
 
 .categories {
-    background: #f0ede5;
+    background: var(--bg-soft);
 }
 
 .category-grid {
@@ -411,7 +483,8 @@ body {
 }
 
 .category-card {
-    background: white;
+    background: var(--surface);
+    color: var(--text);
     padding: 30px 15px;
     text-align: center;
     border-radius: 8px;
@@ -517,7 +590,8 @@ footer > p {
 .modal {
     width: 420px;
     max-width: 100%;
-    background: #fff;
+    background: var(--modal-bg);
+    color: var(--modal-text);
     border-radius: 12px;
     padding: 40px;
     position: relative;
@@ -558,7 +632,7 @@ footer > p {
 }
 
 .modal-subtitle {
-    color: #777;
+    color: var(--text-soft);
     font-size: 13px;
     margin: 8px 0 25px;
 }
@@ -578,11 +652,13 @@ footer > p {
 .modal input[type="password"],
 .modal input[type="text"] {
     height: 45px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border-strong);
     border-radius: 6px;
     padding: 0 12px;
     outline: none;
     margin-bottom: 15px;
+    background: var(--modal-input);
+    color: var(--modal-text);
 }
 
 .modal input:focus {

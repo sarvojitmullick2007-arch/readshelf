@@ -1,3 +1,39 @@
+/* ================= THEME TOGGLE ================= */
+
+const themeToggle = document.getElementById("themeToggle");
+
+function applyTheme(theme) {
+
+    const isDark = theme === "dark";
+    document.body.classList.toggle("dark-mode", isDark);
+
+    if (themeToggle) {
+        themeToggle.innerHTML = isDark
+            ? '<span class="theme-icon">☀️</span><span class="theme-text">Light</span>'
+            : '<span class="theme-icon">🌙</span><span class="theme-text">Dark</span>';
+    }
+
+    localStorage.setItem("readshelf-theme", theme);
+}
+
+function initializeTheme() {
+
+    const storedTheme = localStorage.getItem("readshelf-theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+    applyTheme(storedTheme || (prefersDark ? "dark" : "light"));
+}
+
+if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+        const nextTheme = document.body.classList.contains("dark-mode") ? "light" : "dark";
+        applyTheme(nextTheme);
+    });
+}
+
+initializeTheme();
+
+
 /* ================= MODAL ================= */
 
 function openModal(type) {
