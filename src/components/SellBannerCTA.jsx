@@ -1,55 +1,60 @@
 import React from 'react';
-import { PlusCircle, ArrowRight, Sparkles, BookOpen, Coins } from 'lucide-react';
+import { PlusCircleIcon, BookOpenIcon, CoinsIcon, ArrowRightIcon } from './icons';
 
 export default function SellBannerCTA({ onSellClick, onBrowseClick }) {
   return (
-    <section className="py-16 sm:py-20">
+    <section className="py-12 bg-[#faf8f5] dark:bg-[#121417]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="relative rounded-3xl bg-gradient-to-r from-amber-600 via-amber-700 to-stone-900 text-white p-8 sm:p-14 overflow-hidden shadow-2xl">
+        <div className="relative rounded-lg bg-[#78350f] dark:bg-[#1a1e24] border border-[#92400e] dark:border-[#2c333d] text-[#faf8f5] p-8 sm:p-12 overflow-hidden">
           
-          {/* Ambient Glows & Accents */}
-          <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-amber-400/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute left-1/3 top-0 w-60 h-60 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-
-          <div className="relative z-10 max-w-2xl space-y-5">
+          <div className="relative z-10 max-w-2xl space-y-4">
             
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-amber-100 text-xs font-bold tracking-wide">
-              <Coins className="w-3.5 h-3.5" />
-              <span>EARN FROM YOUR PRE-LOVED BOOKS</span>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#92400e] dark:bg-[#20252c] text-[#fde68a] text-xs font-semibold uppercase tracking-wider">
+              <CoinsIcon size={14} />
+              <span>SELL FROM YOUR SHELF</span>
             </div>
 
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-white leading-tight">
-              Have books gathering dust on your shelf?
+            <h2 className="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-[#faf8f5] leading-tight">
+              Turn your finished reads into bookshelf space.
             </h2>
 
-            <p className="text-sm sm:text-base text-amber-100/90 leading-relaxed font-normal">
-              Clear your space and pass on your favorite stories. Our average reader earns <strong>$85</strong> selling 6 pre-read books. Zero listing fees, protected payouts, and instant buyer connections.
+            <p className="text-xs sm:text-sm text-stone-200 leading-relaxed font-normal">
+              List any volume in under 60 seconds with our instant ISBN catalog lookup. Enjoy zero upfront listing fees, prepaid downloadable shipping waybills, and protected payouts as soon as your book arrives safely.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
+                type="button"
                 onClick={onSellClick}
-                className="px-6 py-3.5 rounded-2xl bg-white text-stone-950 hover:bg-amber-50 font-bold text-sm shadow-lg shadow-black/20 flex items-center gap-2 active:scale-95 transition-all"
+                className="px-5 py-2.5 rounded bg-[#faf8f5] text-[#1c1917] hover:bg-[#ede8dd] font-semibold text-xs uppercase tracking-wider flex items-center gap-2"
               >
-                <PlusCircle className="w-4 h-4 text-amber-600" />
-                <span>List a Book in 60 Seconds</span>
+                <PlusCircleIcon size={14} className="text-[#b45309]" />
+                <span>List Your Books</span>
               </button>
 
               <button
+                type="button"
                 onClick={onBrowseClick}
-                className="px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-sm transition-all"
+                className="px-5 py-2.5 rounded bg-[#92400e]/70 dark:bg-[#2c333d] hover:bg-[#92400e] text-[#faf8f5] border border-white/20 font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5"
               >
-                <span>Browse What Others Are Selling</span>
+                <span>Browse Marketplace</span>
+                <ArrowRightIcon size={14} />
               </button>
             </div>
 
           </div>
 
-          {/* Decorative Book Illustration icon */}
+          {/* Right architectural badge container */}
           <div className="hidden lg:flex absolute right-12 top-1/2 -translate-y-1/2 items-center justify-center">
-            <div className="w-48 h-48 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center animate-float-slow">
-              <BookOpen className="w-24 h-24 text-amber-200/80" />
+            <div className="w-36 h-36 rounded border border-white/20 bg-black/20 flex flex-col items-center justify-center p-4 text-center">
+              <BookOpenIcon size={32} className="text-[#fde68a] mb-2" />
+              <span className="text-[10px] uppercase font-bold tracking-wider text-stone-200">
+                Escrow Protected
+              </span>
+              <span className="text-xs font-extrabold text-[#faf8f5] mt-0.5">
+                100% Guaranteed
+              </span>
             </div>
           </div>
 

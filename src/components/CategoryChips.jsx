@@ -4,34 +4,33 @@ import { CATEGORIES } from '../data/initialBooks';
 export default function CategoryChips({ 
   selectedGenre, 
   onSelectGenre, 
-  books 
+  books = []
 }) {
-  // Count books per genre dynamically
   const getGenreCount = (genreId) => {
     if (genreId === 'all') return books.length;
     return books.filter(b => b.genre.toLowerCase() === genreId.toLowerCase()).length;
   };
 
   return (
-    <section id="categories" className="py-8 bg-stone-100/60 dark:bg-slate-900/40 border-b border-stone-200/60 dark:border-slate-800/80">
+    <section id="categories" className="py-6 bg-[#f5f2eb] dark:bg-[#15181d] border-b border-[#ded7c8] dark:border-[#2c333d]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold font-display text-slate-900 dark:text-white">
-              Explore by Category
+            <h2 className="text-lg sm:text-xl font-bold font-display text-[#1c1917] dark:text-[#f4f2ed]">
+              Genre Index
             </h2>
-            <p className="text-xs sm:text-sm text-stone-500 dark:text-slate-400">
-              Browse thousands of verified community book listings by genre
+            <p className="text-xs text-stone-500">
+              Filter available inventory by editorial category
             </p>
           </div>
-          <span className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-full border border-amber-200 dark:border-amber-900/60 w-fit">
-            {books.length} Books Available
+          <span className="text-xs font-semibold text-[#b45309] bg-[#ede8dd] dark:bg-[#1f242c] px-2.5 py-1 rounded border border-[#ded7c8] dark:border-[#2c333d] w-fit">
+            {books.length} Listings Available
           </span>
         </div>
 
-        {/* Scrollable pill container with clean scroll */}
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-none">
+        {/* Scrollable button pills */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {CATEGORIES.map((cat) => {
             const isSelected = (selectedGenre === 'all' && cat.id === 'all') || 
                                (selectedGenre.toLowerCase() === cat.id.toLowerCase());
@@ -40,19 +39,19 @@ export default function CategoryChips({
             return (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => onSelectGenre(cat.id)}
-                className={`group flex items-center gap-2 px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold transition-all duration-200 shrink-0 select-none ${
+                className={`flex items-center gap-2 px-3 py-1.5 rounded text-xs font-semibold shrink-0 select-none border ${
                   isSelected
-                    ? 'bg-amber-600 text-white shadow-md shadow-amber-600/25 scale-[1.02]'
-                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-stone-200 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-500 hover:bg-stone-50 dark:hover:bg-slate-750'
+                    ? 'bg-[#b45309] text-[#faf8f5] border-[#b45309]'
+                    : 'bg-[#faf8f5] dark:bg-[#181b20] text-stone-700 dark:text-stone-300 border-[#ded7c8] dark:border-[#2c333d] hover:border-stone-400'
                 }`}
               >
-                <span className="text-base">{cat.icon}</span>
                 <span>{cat.name}</span>
-                <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
+                <span className={`text-[10px] px-1 py-0.2 rounded font-mono ${
                   isSelected 
-                    ? 'bg-amber-700 text-amber-100' 
-                    : 'bg-stone-100 dark:bg-slate-700 text-stone-500 dark:text-slate-400 group-hover:text-amber-600'
+                    ? 'bg-[#92400e] text-[#fef3c7]' 
+                    : 'bg-[#ede8dd] dark:bg-[#20252c] text-stone-600 dark:text-stone-400'
                 }`}>
                   {count}
                 </span>

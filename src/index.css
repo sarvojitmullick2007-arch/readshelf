@@ -4,60 +4,58 @@
 
 @layer base {
   html {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #faf8f5;
+    color: #1c1917;
   }
 
-  /* Custom smooth scrollbar */
+  html.dark {
+    background-color: #121417;
+    color: #f4f2ed;
+  }
+
+  /* Accessible, clean scrollbars without decorative gradients */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 9999px;
+    background: #ded7c8;
+    border-radius: 3px;
   }
   .dark ::-webkit-scrollbar-thumb {
-    background: #334155;
+    background: #2c333d;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: #a89a81;
   }
 }
 
 @layer utilities {
-  .book-spine {
-    box-shadow: inset 4px 0 6px -1px rgba(0, 0, 0, 0.25), inset -2px 0 3px rgba(255, 255, 255, 0.2);
+  /* Crisp book spine indicator */
+  .book-spine-line {
+    border-left: 3px solid rgba(0, 0, 0, 0.15);
   }
   
-  .glassmorphism {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+  /* Tinted surface panels (Strictly no pure white #ffffff) */
+  .surface-panel {
+    background-color: #f5f2eb;
+    border: 1px solid #ded7c8;
   }
   
-  .glassmorphism-dark {
-    background: rgba(15, 23, 42, 0.88);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+  .dark .surface-panel {
+    background-color: #181b20;
+    border: 1px solid #2c333d;
   }
-  
-  .text-glow {
-    text-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+
+  /* Skeleton loader pulse */
+  .skeleton-shimmer {
+    background: #ede8dd;
   }
-}
-
-/* Book 3D card tilt subtle animation */
-.perspective-book {
-  perspective: 1000px;
-}
-
-.book-card-3d {
-  transition: transform 0.4s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
-}
-
-.book-card-3d:hover {
-  transform: translateY(-6px) scale(1.01);
+  .dark .skeleton-shimmer {
+    background: #20252c;
+  }
 }

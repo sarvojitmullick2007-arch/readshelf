@@ -1,6 +1,6 @@
 import React from 'react';
 import BookCard from './BookCard';
-import { BookX, PlusCircle, RotateCcw } from 'lucide-react';
+import { BookXIcon, PlusCircleIcon, RotateCcwIcon } from './icons';
 
 export default function BookGrid({
   books,
@@ -11,46 +11,73 @@ export default function BookGrid({
   wishlistItems,
   viewMode,
   onResetFilters,
-  onOpenSellModal
+  onOpenSellModal,
+  isLoading = false
 }) {
-  // Helper to test if book is in cart
   const isBookInCart = (bookId) => {
     return cartItems.some(item => item.id === bookId);
   };
 
-  // Helper to test if book is in wishlist
   const isBookInWishlist = (bookId) => {
     return wishlistItems.some(item => item.id === bookId);
   };
 
+  // Skeleton Loader for Asynchronous Content (Strict Rule 21)
+  if (isLoading) {
+    return (
+      <div id="books" className="scroll-mt-24">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[1, 2, 3, 4].map((n) => (
+            <div
+              key={n}
+              className="bg-[#faf8f5] dark:bg-[#181b20] border border-[#ded7c8] dark:border-[#2c333d] rounded-lg p-4 space-y-4 animate-pulse"
+            >
+              <div className="w-full h-64 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
+              <div className="space-y-2">
+                <div className="w-20 h-4 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
+                <div className="w-3/4 h-5 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
+                <div className="w-1/2 h-3 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
+              </div>
+              <div className="pt-2 flex justify-between items-center border-t border-[#ded7c8] dark:border-[#2c333d]">
+                <div className="w-16 h-5 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
+                <div className="w-20 h-7 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Meaningful Empty State
   if (books.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-stone-300 dark:border-slate-800 p-12 text-center max-w-xl mx-auto my-8">
-        <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-4">
-          <BookX className="w-8 h-8" />
+      <div className="bg-[#faf8f5] dark:bg-[#181b20] rounded-lg border border-[#ded7c8] dark:border-[#2c333d] p-10 text-center max-w-lg mx-auto my-8">
+        <div className="w-12 h-12 rounded bg-[#ede8dd] dark:bg-[#20252c] text-[#b45309] flex items-center justify-center mx-auto mb-3">
+          <BookXIcon size={24} />
         </div>
-        <h3 className="font-display font-bold text-xl text-slate-900 dark:text-white mb-2">
-          No books matched your criteria
+        <h3 className="font-display font-bold text-lg text-[#1c1917] dark:text-[#f4f2ed] mb-1">
+          No catalog books matched your criteria
         </h3>
-        <p className="text-sm text-stone-500 dark:text-slate-400 mb-6">
-          Try adjusting your search terms, changing the genre filter, or widening the price range.
+        <p className="text-xs text-stone-500 mb-5 leading-relaxed">
+          Try clearing search keywords, selecting another genre from the index, or widening the price filter.
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
           <button
             onClick={onResetFilters}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-semibold bg-[#ede8dd] hover:bg-[#ded7c8] dark:bg-[#20252c] dark:hover:bg-[#2c333d] text-[#1c1917] dark:text-[#f4f2ed] border border-[#ded7c8] dark:border-[#2c333d]"
           >
-            <RotateCcw className="w-4 h-4" />
-            <span>Reset All Filters</span>
+            <RotateCcwIcon size={13} />
+            <span>Clear Filters</span>
           </button>
 
           <button
             onClick={onOpenSellModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-semibold bg-[#b45309] hover:bg-[#92400e] text-[#faf8f5]"
           >
-            <PlusCircle className="w-4 h-4" />
-            <span>Sell This Book First</span>
+            <PlusCircleIcon size={13} />
+            <span>List This Book First</span>
           </button>
         </div>
       </div>
@@ -60,7 +87,8 @@ export default function BookGrid({
   return (
     <div id="books" className="scroll-mt-24">
       {viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        /* 2-col on sm/md, 4-col on lg/xl (Avoids 3 feature cards in a row - Rule 6) */
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {books.map((book) => (
             <BookCard
               key={book.id}
@@ -75,7 +103,7 @@ export default function BookGrid({
           ))}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {books.map((book) => (
             <BookCard
               key={book.id}

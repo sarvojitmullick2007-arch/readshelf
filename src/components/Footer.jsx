@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { BookOpen, Heart, Mail, CheckCircle, ArrowRight } from 'lucide-react';
+import { BookOpenIcon, MailIcon, CheckCircleIcon, ArrowRightIcon } from './icons';
 
-export default function Footer({ onNavigateSection, onOpenSellModal }) {
+export default function Footer({ onNavigateSection, onOpenSellModal, onOpenTerms, onOpenPrivacy }) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -16,34 +16,34 @@ export default function Footer({ onNavigateSection, onOpenSellModal }) {
   };
 
   return (
-    <footer className="bg-stone-900 text-stone-300 dark:bg-slate-950 dark:text-slate-400 border-t border-stone-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+    <footer className="bg-[#121417] text-stone-300 border-t border-[#2c333d]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
         
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10">
           
           {/* Brand Info */}
-          <div className="md:col-span-5 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-600 via-amber-500 to-yellow-400 flex items-center justify-center text-white shadow-md">
-                <BookOpen className="w-5 h-5 text-white" />
+          <div className="md:col-span-5 space-y-3.5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded bg-[#b45309] flex items-center justify-center text-[#faf8f5]">
+                <BookOpenIcon size={17} />
               </div>
-              <span className="text-xl font-bold font-display text-white tracking-tight">
-                Read<span className="text-amber-500">Shelf</span>
+              <span className="text-lg font-bold font-display text-white tracking-tight">
+                Read<span className="text-[#b45309]">Shelf</span>
               </span>
             </div>
 
-            <p className="text-xs sm:text-sm text-stone-400 max-w-sm leading-relaxed">
-              ReadShelf is a peer-to-peer sustainable book marketplace. We empower readers to give pre-loved books a continuous journey while saving up to 70% off retail prices.
+            <p className="text-xs text-stone-400 max-w-sm leading-relaxed">
+              ReadShelf is a peer-to-peer sustainable book exchange network. We empower readers to circulate pre-loved volumes, minimize paper pulp production, and discover verified editions at honest market rates.
             </p>
 
-            <div className="flex items-center gap-2 text-xs text-stone-400">
-              <CheckCircle className="w-4 h-4 text-emerald-500" />
-              <span>100% Certified Eco-Friendly & Verified Community</span>
+            <div className="flex items-center gap-2 text-xs text-stone-400 pt-1">
+              <CheckCircleIcon size={14} className="text-emerald-400" />
+              <span>Certified Sustainable Community Exchange</span>
             </div>
           </div>
 
           {/* Quick Links */}
-          <div className="md:col-span-2 space-y-3">
+          <div className="md:col-span-2 space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
               Marketplace
             </h4>
@@ -51,31 +51,39 @@ export default function Footer({ onNavigateSection, onOpenSellModal }) {
               <li>
                 <button 
                   onClick={() => onNavigateSection('books')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400"
                 >
-                  Browse All Books
+                  Browse Catalog
                 </button>
               </li>
               <li>
                 <button 
                   onClick={() => onNavigateSection('categories')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400"
                 >
-                  Featured Genres
+                  Genre Index
+                </button>
+              </li>
+              <li>
+                <button 
+                  onClick={() => onNavigateSection('grader')}
+                  className="hover:text-amber-400"
+                >
+                  Condition Grader
                 </button>
               </li>
               <li>
                 <button 
                   onClick={onOpenSellModal}
-                  className="hover:text-amber-400 transition-colors text-amber-500 font-semibold"
+                  className="hover:text-amber-400 text-amber-500 font-semibold"
                 >
-                  + Sell a Book Today
+                  List a Book
                 </button>
               </li>
               <li>
                 <button 
                   onClick={() => onNavigateSection('how-it-works')}
-                  className="hover:text-amber-400 transition-colors"
+                  className="hover:text-amber-400"
                 >
                   How It Works
                 </button>
@@ -84,52 +92,67 @@ export default function Footer({ onNavigateSection, onOpenSellModal }) {
           </div>
 
           {/* Trust & Legal */}
-          <div className="md:col-span-2 space-y-3">
+          <div className="md:col-span-2 space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              Safety & Support
+              Trust & Legal
             </h4>
             <ul className="space-y-2 text-xs text-stone-400">
-              <li><a href="#" className="hover:text-amber-400 transition-colors">Buyer Protection Guarantee</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition-colors">Condition Standards</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition-colors">Shipping & Returns</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition-colors">Community Guidelines</a></li>
-              <li><a href="#" className="hover:text-amber-400 transition-colors">Privacy & Terms</a></li>
+              <li>
+                <button onClick={onOpenTerms} className="hover:text-amber-400 text-left">
+                  Terms of Service
+                </button>
+              </li>
+              <li>
+                <button onClick={onOpenPrivacy} className="hover:text-amber-400 text-left">
+                  Privacy Policy
+                </button>
+              </li>
+              <li>
+                <button onClick={() => onNavigateSection('how-it-works')} className="hover:text-amber-400 text-left">
+                  Buyer Protection Guarantee
+                </button>
+              </li>
+              <li>
+                <button onClick={() => onNavigateSection('grader')} className="hover:text-amber-400 text-left">
+                  Grading Guidelines
+                </button>
+              </li>
             </ul>
           </div>
 
           {/* Newsletter Subscribe */}
-          <div className="md:col-span-3 space-y-3">
+          <div className="md:col-span-3 space-y-2.5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              Rare Book Drops
+              Catalog Digest
             </h4>
             <p className="text-xs text-stone-400">
-              Subscribe to get notified of 50%+ discounts, first editions, and weekly staff picks.
+              Receive updates on verified first editions, condition grading tools, and curated community book drops.
             </p>
 
             <form onSubmit={handleSubscribe} className="space-y-2">
               <div className="relative">
-                <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-500" />
+                <MailIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your.email@example.com"
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-stone-800 dark:bg-slate-900 rounded-xl border border-stone-700 text-white placeholder-stone-500 focus:outline-none focus:border-amber-500"
+                  placeholder="reader@domain.org"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#181b20] rounded border border-[#2c333d] text-white placeholder-stone-500 focus:outline-none focus:border-[#b45309]"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                className="w-full py-2 px-3 rounded bg-[#b45309] hover:bg-[#92400e] text-[#faf8f5] font-semibold text-xs flex items-center justify-center gap-1.5"
               >
-                <span>Subscribe</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <span>Subscribe to Digest</span>
+                <ArrowRightIcon size={13} />
               </button>
             </form>
 
             {subscribed && (
-              <p className="text-xs text-emerald-400 font-medium animate-fade-in">
-                ✓ You're on the list! Welcome to the book club.
+              <p className="text-xs text-emerald-400 font-medium">
+                Subscription confirmed. Welcome to the ReadShelf community.
               </p>
             )}
           </div>
@@ -137,12 +160,10 @@ export default function Footer({ onNavigateSection, onOpenSellModal }) {
         </div>
 
         {/* Bottom copyright */}
-        <div className="mt-12 pt-8 border-t border-stone-800 text-xs text-stone-500 dark:text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>© 2026 ReadShelf Marketplace Inc. Built with React & Tailwind CSS.</p>
-          <div className="flex items-center gap-1 text-stone-400">
-            <span>Crafted with</span>
-            <Heart className="w-3.5 h-3.5 text-rose-500 fill-current inline" />
-            <span>for book lovers everywhere.</span>
+        <div className="mt-10 pt-6 border-t border-[#2c333d] text-xs text-stone-500 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p>&copy; 2026 ReadShelf Marketplace. All rights reserved.</p>
+          <div className="flex items-center gap-1.5 text-stone-400">
+            <span>Built for sustainable reading and transparent exchange.</span>
           </div>
         </div>
 

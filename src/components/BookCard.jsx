@@ -1,5 +1,6 @@
-import React from 'react';
-import { Heart, ShoppingBag, Eye, Star, CheckCircle, MapPin, Tag } from 'lucide-react';
+import React, { useState } from 'react';
+import { HeartIcon, ShoppingBagIcon, EyeIcon, StarIcon, CheckCircleIcon, MapPinIcon } from './icons';
+import { formatPrice, STANDARD_SHIPPING_FEE } from '../utils/currency';
 
 export default function BookCard({
   book,
@@ -10,85 +11,102 @@ export default function BookCard({
   isWishlisted,
   viewMode = 'grid'
 }) {
+  const [imageFailed, setImageFailed] = useState(false);
   const discountPercent = Math.round(((book.originalPrice - book.price) / book.originalPrice) * 100);
 
-  // Condition color mapping
-  const getConditionStyle = (cond) => {
+  const getConditionBadge = (cond) => {
     switch (cond) {
       case 'Brand New':
-        return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-300';
+        return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
       case 'Like New':
-        return 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-300';
+        return 'bg-[#ede8dd] text-[#78350f] dark:bg-[#20252c] dark:text-[#fde68a] border-[#ded7c8] dark:border-[#2c333d]';
       case 'Very Good':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border-blue-300';
+        return 'bg-blue-100 text-blue-900 dark:bg-blue-950/70 dark:text-blue-300 border-blue-200 dark:border-blue-800';
       default:
-        return 'bg-stone-100 text-stone-800 dark:bg-slate-800 dark:text-slate-300 border-stone-300';
+        return 'bg-stone-100 text-stone-800 dark:bg-[#20252c] dark:text-stone-300 border-stone-200 dark:border-[#2c333d]';
     }
   };
+
+  const sellerInitials = book.seller?.initials || (book.seller?.name ? book.seller.name.substring(0, 2).toUpperCase() : 'SE');
+  const coverUrl = book.coverImage || (book.isbn ? `https://covers.openlibrary.org/b/isbn/${book.isbn.replace(/[^0-9]/g, '')}-M.jpg` : null);
 
   // List View Layout
   if (viewMode === 'list') {
     return (
-      <div className="group relative bg-white dark:bg-slate-900 rounded-2xl border border-stone-200 dark:border-slate-800 p-4 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
+      <div className="relative bg-[#faf8f5] dark:bg-[#181b20] rounded-lg border border-[#ded7c8] dark:border-[#2c333d] hover:border-[#b45309] dark:hover:border-[#b45309] p-4 flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
         
-        <div className="flex items-center gap-4 flex-1">
-          {/* Miniature Book Cover */}
+        <div className="flex items-center gap-4 flex-1 min-w-0">
+          {/* Miniature Real Book Cover */}
           <div 
             onClick={() => onOpenBook(book)}
-            className={`w-20 h-28 rounded-lg bg-gradient-to-br ${book.cover.bgGradient || 'from-amber-600 to-stone-900'} p-2 text-white shrink-0 cursor-pointer relative shadow-md overflow-hidden group-hover:scale-105 transition-transform`}
+            className={`w-16 h-22 rounded ${book.cover?.bgColor || 'bg-[#78350f]'} shrink-0 cursor-pointer relative border border-[#ded7c8] dark:border-[#2c333d] overflow-hidden flex flex-col justify-between`}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter') onOpenBook(book); }}
           >
-            <div className="absolute left-0 top-0 bottom-0 w-2 bg-gradient-to-r from-black/40 to-transparent pointer-events-none" />
-            <div className="flex flex-col h-full justify-between">
-              <span className="text-[8px] uppercase tracking-wider text-stone-200 font-bold">{book.genre}</span>
-              <p className="font-display font-bold text-xs text-white leading-tight line-clamp-2">{book.title}</p>
-              <span className="text-[8px] text-amber-200">{book.author}</span>
-            </div>
+            {coverUrl && !imageFailed ? (
+              <img 
+                src={coverUrl} 
+                alt={book.title}
+                className="w-full h-full object-cover"
+                loading="lazy"
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <div className="p-2 h-full flex flex-col justify-between text-[#faf8f5]">
+                <span className="text-[7px] uppercase font-bold text-amber-200">{book.genre}</span>
+                <p className="font-display font-bold text-[9px] text-white leading-tight line-clamp-2">{book.title}</p>
+                <span className="text-[7px] text-stone-300">{book.author}</span>
+              </div>
+            )}
           </div>
 
           {/* Book Information */}
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${getConditionStyle(book.condition)}`}>
+              <span className={`text-[10px] px-2 py-0.5 rounded font-bold border ${getConditionBadge(book.condition)}`}>
                 {book.condition}
               </span>
-              <span className="text-xs text-stone-500 dark:text-slate-400">
-                {book.genre} • {book.format}
+              <span className="text-xs text-stone-500">
+                {book.genre} &bull; {book.format}
               </span>
             </div>
 
             <h3 
               onClick={() => onOpenBook(book)}
-              className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer transition-colors"
+              className="text-base font-bold text-[#1c1917] dark:text-[#f4f2ed] font-display hover:text-[#b45309] dark:hover:text-[#b45309] cursor-pointer"
             >
               {book.title}
             </h3>
 
-            <p className="text-xs sm:text-sm text-stone-600 dark:text-slate-300">
-              by <span className="font-medium text-slate-800 dark:text-slate-100">{book.author}</span>
+            <p className="text-xs text-stone-600 dark:text-stone-300">
+              by <span className="font-medium text-[#1c1917] dark:text-[#f4f2ed]">{book.author}</span>
             </p>
 
             {/* Seller & Rating */}
-            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-stone-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-stone-500">
               <span className="flex items-center gap-1 font-medium">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                <strong className="text-slate-800 dark:text-slate-200">{book.rating}</strong>
+                <StarIcon size={12} className="text-[#b45309]" />
+                <strong className="text-[#1c1917] dark:text-[#f4f2ed]">{book.rating}</strong>
                 <span>({book.reviewsCount})</span>
               </span>
 
-              <span>•</span>
+              <span>&bull;</span>
 
-              <span className="flex items-center gap-1">
-                <span>{book.seller.avatar}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded bg-[#ede8dd] dark:bg-[#20252c] text-[#78350f] dark:text-[#fde68a] text-[9px] font-bold flex items-center justify-center">
+                  {sellerInitials}
+                </span>
                 <span>{book.seller.name}</span>
                 {book.seller.verified && (
-                  <CheckCircle className="w-3.5 h-3.5 text-emerald-500 inline" title="Verified Seller" />
+                  <CheckCircleIcon size={13} className="text-emerald-700 dark:text-emerald-400" />
                 )}
               </span>
 
-              <span className="hidden sm:inline">•</span>
+              <span className="hidden sm:inline">&bull;</span>
 
               <span className="hidden sm:flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-stone-400" />
+                <MapPinIcon size={12} className="text-stone-400" />
                 <span>{book.seller.location}</span>
               </span>
             </div>
@@ -96,18 +114,18 @@ export default function BookCard({
         </div>
 
         {/* Pricing and Action Buttons */}
-        <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-stone-100 dark:border-slate-800 gap-3">
+        <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-[#ded7c8] dark:border-[#2c333d] gap-3 shrink-0">
           <div className="text-left sm:text-right">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                ${book.price.toFixed(2)}
+              <span className="text-lg sm:text-xl font-bold font-display text-[#1c1917] dark:text-[#f4f2ed]">
+                {formatPrice(book.price)}
               </span>
               <span className="text-xs text-stone-400 line-through">
-                ${book.originalPrice.toFixed(2)}
+                {formatPrice(book.originalPrice)}
               </span>
             </div>
             {discountPercent > 0 && (
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-400">
                 Save {discountPercent}% vs Retail
               </span>
             )}
@@ -115,27 +133,30 @@ export default function BookCard({
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => onToggleWishlist(book)}
-              className={`p-2 rounded-xl border border-stone-200 dark:border-slate-700 transition-colors ${
+              className={`p-2 rounded border border-[#ded7c8] dark:border-[#2c333d] ${
                 isWishlisted
-                  ? 'bg-rose-50 border-rose-200 text-rose-600 dark:bg-rose-950/60 dark:border-rose-900 dark:text-rose-400'
-                  : 'hover:bg-stone-100 dark:hover:bg-slate-800 text-stone-400 hover:text-stone-600'
+                  ? 'bg-[#991b1b] text-white border-[#991b1b]'
+                  : 'hover:bg-[#ede8dd] dark:hover:bg-[#20252c] text-stone-500'
               }`}
               title={isWishlisted ? "Remove from Saved" : "Save Book"}
+              aria-label="Wishlist toggle"
             >
-              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} />
+              <HeartIcon size={15} filled={isWishlisted} />
             </button>
 
             <button
+              type="button"
               onClick={() => onAddToCart(book)}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${
+              className={`px-3 py-2 rounded text-xs font-semibold flex items-center gap-1.5 ${
                 isInCart
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm shadow-amber-600/20'
+                  ? 'bg-emerald-800 text-white'
+                  : 'bg-[#b45309] hover:bg-[#92400e] text-[#faf8f5]'
               }`}
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>{isInCart ? 'In Cart ✓' : 'Add to Cart'}</span>
+              <ShoppingBagIcon size={14} />
+              <span>{isInCart ? 'In Cart' : 'Add to Cart'}</span>
             </button>
           </div>
         </div>
@@ -146,127 +167,122 @@ export default function BookCard({
 
   // Grid View Layout (Standard Book Card)
   return (
-    <div className="book-card-3d group relative bg-white dark:bg-slate-900 rounded-3xl border border-stone-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden">
+    <div className="relative bg-[#faf8f5] dark:bg-[#181b20] rounded-lg border border-[#ded7c8] dark:border-[#2c333d] hover:border-[#b45309] dark:hover:border-[#b45309] p-4 flex flex-col justify-between overflow-hidden">
       
-      {/* Top Shelf / Cover Preview */}
-      <div className="relative mb-4">
+      {/* Top Book Cover Display */}
+      <div className="relative mb-3.5">
         
-        {/* Book Cover simulation */}
+        {/* Book Cover Container */}
         <div 
           onClick={() => onOpenBook(book)}
-          className={`relative w-full h-64 sm:h-72 rounded-2xl bg-gradient-to-br ${book.cover.bgGradient || 'from-amber-600 to-stone-900'} p-5 text-white cursor-pointer shadow-lg overflow-hidden flex flex-col justify-between border-t border-r border-white/20 select-none group-hover:scale-[1.02] transition-transform duration-300`}
+          className={`relative w-full h-64 sm:h-72 rounded ${book.cover?.bgColor || 'bg-[#78350f]'} cursor-pointer overflow-hidden border border-[#ded7c8] dark:border-[#2c333d] select-none flex items-center justify-center`}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter') onOpenBook(book); }}
         >
-          {/* Realistic Book Spine highlight */}
-          <div className="absolute left-0 top-0 bottom-0 w-3 bg-gradient-to-r from-black/50 via-black/20 to-transparent pointer-events-none" />
-          
-          {/* Subtle light sheen reflection */}
-          <div className="absolute -top-24 -right-24 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+          {coverUrl && !imageFailed ? (
+            <img 
+              src={coverUrl} 
+              alt={book.title}
+              className="w-full h-full object-cover object-center"
+              loading="lazy"
+              onError={() => setImageFailed(true)}
+            />
+          ) : (
+            <div className="p-5 h-full w-full flex flex-col justify-between text-[#faf8f5]">
+              <div className="text-[10px] uppercase font-bold tracking-wider text-amber-200">
+                {book.genre}
+              </div>
+              <div className="my-auto text-center px-1">
+                <h3 className="font-display font-bold text-xl text-white leading-tight">
+                  {book.title}
+                </h3>
+                <p className="text-xs text-stone-200 mt-2 font-medium">
+                  {book.author}
+                </p>
+              </div>
+              <div className="flex justify-between text-[10px] text-stone-300 border-t border-white/20 pt-2">
+                <span>{book.format}</span>
+                <span>{book.pages} pages</span>
+              </div>
+            </div>
+          )}
 
           {/* Top badges on cover */}
-          <div className="flex items-center justify-between z-10">
-            <span className="text-[10px] tracking-wider uppercase font-bold bg-black/40 backdrop-blur-md px-2.5 py-1 rounded-full text-stone-200 border border-white/10">
-              {book.genre}
+          <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between z-10 pointer-events-none">
+            <span className={`text-[10px] px-2 py-0.5 rounded font-bold border ${getConditionBadge(book.condition)}`}>
+              {book.condition}
             </span>
 
             {discountPercent > 0 && (
-              <span className="text-[10px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full shadow-sm">
-                Save {discountPercent}%
+              <span className="text-[10px] font-bold uppercase tracking-wider bg-[#faf8f5] text-[#1c1917] px-2 py-0.5 rounded border border-[#ded7c8]">
+                {discountPercent}% Off
               </span>
             )}
-          </div>
-
-          {/* Book Center Title & Author Typography */}
-          <div className="my-auto text-center px-2 z-10">
-            <p className="text-[9px] uppercase tracking-widest text-amber-200/90 font-semibold mb-1 line-clamp-1">
-              {book.cover.tagline || 'BESTSELLER'}
-            </p>
-            <h3 className="font-display font-bold text-xl sm:text-2xl text-white leading-tight drop-shadow">
-              {book.title}
-            </h3>
-            <p className="text-xs text-stone-200 mt-2 font-medium">
-              {book.author}
-            </p>
-          </div>
-
-          {/* Bottom cover details */}
-          <div className="flex items-center justify-between z-10 text-[10px] text-stone-300 border-t border-white/10 pt-2">
-            <span>{book.format}</span>
-            <span>{book.pages} pages</span>
           </div>
 
         </div>
 
         {/* Floating Quick Action Overlay Buttons */}
-        <div className="absolute top-3 right-3 flex flex-col gap-2 z-20">
-          {/* Wishlist button */}
+        <div className="absolute top-2 right-2 flex flex-col gap-1.5 z-20">
           <button
-            onClick={() => onToggleWishlist(book)}
-            className={`p-2 rounded-full shadow-md backdrop-blur-md transition-all active:scale-90 ${
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onToggleWishlist(book); }}
+            className={`p-1.5 rounded border border-[#ded7c8] dark:border-[#2c333d] ${
               isWishlisted
-                ? 'bg-rose-500 text-white'
-                : 'bg-white/90 dark:bg-slate-900/90 text-stone-700 dark:text-stone-200 hover:text-rose-500'
+                ? 'bg-[#991b1b] text-white border-[#991b1b]'
+                : 'bg-[#faf8f5] dark:bg-[#181b20] text-stone-700 dark:text-stone-300 hover:text-[#991b1b]'
             }`}
             title={isWishlisted ? "Remove from Saved" : "Save Book"}
             aria-label="Wishlist toggle"
           >
-            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} />
+            <HeartIcon size={14} filled={isWishlisted} />
           </button>
 
-          {/* Quick View Button */}
           <button
-            onClick={() => onOpenBook(book)}
-            className="p-2 rounded-full bg-white/90 dark:bg-slate-900/90 text-stone-700 dark:text-stone-200 hover:text-amber-600 shadow-md backdrop-blur-md transition-all active:scale-90"
-            title="Quick View Details"
-            aria-label="Quick View"
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onOpenBook(book); }}
+            className="p-1.5 rounded bg-[#faf8f5] dark:bg-[#181b20] border border-[#ded7c8] dark:border-[#2c333d] text-stone-700 dark:text-stone-300 hover:text-[#b45309]"
+            title="Inspect Book Details"
+            aria-label="Inspect Book Details"
           >
-            <Eye className="w-4 h-4" />
+            <EyeIcon size={14} />
           </button>
         </div>
 
       </div>
 
       {/* Book Metadata & Seller Info */}
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         
-        {/* Condition tag & Rating */}
-        <div className="flex items-center justify-between">
-          <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold border ${getConditionStyle(book.condition)}`}>
-            {book.condition}
-          </span>
-
-          <div className="flex items-center gap-1 text-xs text-amber-500 font-bold">
-            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-            <span className="text-slate-800 dark:text-slate-100">{book.rating}</span>
-            <span className="text-[10px] text-stone-400 font-normal">({book.reviewsCount})</span>
-          </div>
-        </div>
-
-        {/* Book Title */}
+        {/* Book Title & Author */}
         <div>
           <h3 
             onClick={() => onOpenBook(book)}
-            className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white line-clamp-1 hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer transition-colors"
+            className="font-display font-bold text-base text-[#1c1917] dark:text-[#f4f2ed] line-clamp-1 hover:text-[#b45309] cursor-pointer"
           >
             {book.title}
           </h3>
-          <p className="text-xs text-stone-500 dark:text-slate-400">
-            by {book.author}
+          <p className="text-xs text-stone-500">
+            by {book.author} &bull; <span className="font-medium text-stone-600 dark:text-stone-400">{book.format}</span>
           </p>
         </div>
 
         {/* Seller Info snippet */}
-        <div className="flex items-center justify-between py-2 border-y border-stone-100 dark:border-slate-800 text-xs">
+        <div className="flex items-center justify-between py-1.5 border-y border-[#ded7c8] dark:border-[#2c333d] text-xs">
           <div className="flex items-center gap-1.5 truncate">
-            <span className="text-sm">{book.seller.avatar}</span>
-            <span className="font-medium text-slate-700 dark:text-slate-300 truncate">
+            <span className="w-4 h-4 rounded bg-[#ede8dd] dark:bg-[#20252c] text-[#78350f] dark:text-[#fde68a] text-[9px] font-bold flex items-center justify-center shrink-0">
+              {sellerInitials}
+            </span>
+            <span className="font-medium text-[#1c1917] dark:text-[#f4f2ed] truncate">
               {book.seller.name}
             </span>
             {book.seller.verified && (
-              <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" title="Verified Seller" />
+              <CheckCircleIcon size={13} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
             )}
           </div>
-          <span className="text-[11px] text-stone-400 shrink-0">
-            {book.seller.sales} sold
+          <span className="text-[11px] text-stone-500 shrink-0">
+            {book.seller.location}
           </span>
         </div>
 
@@ -274,28 +290,29 @@ export default function BookCard({
         <div className="flex items-center justify-between pt-1">
           <div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                ${book.price.toFixed(2)}
+              <span className="text-lg sm:text-xl font-bold font-display text-[#1c1917] dark:text-[#f4f2ed]">
+                {formatPrice(book.price)}
               </span>
               <span className="text-xs text-stone-400 line-through">
-                ${book.originalPrice.toFixed(2)}
+                {formatPrice(book.originalPrice)}
               </span>
             </div>
-            <p className="text-[10px] text-stone-400">
-              Free pickup or $2.99 shipping
+            <p className="text-[10px] text-stone-500">
+              Pickup or {formatPrice(STANDARD_SHIPPING_FEE)} shipping
             </p>
           </div>
 
           <button
+            type="button"
             onClick={() => onAddToCart(book)}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${
+            className={`px-3 py-2 rounded text-xs font-semibold flex items-center gap-1.5 ${
               isInCart
-                ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20'
-                : 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm shadow-amber-600/20'
+                ? 'bg-emerald-800 text-white'
+                : 'bg-[#b45309] hover:bg-[#92400e] text-[#faf8f5]'
             }`}
           >
-            <ShoppingBag className="w-4 h-4" />
-            <span>{isInCart ? 'In Cart ✓' : 'Add to Cart'}</span>
+            <ShoppingBagIcon size={14} />
+            <span>{isInCart ? 'In Cart' : 'Add to Cart'}</span>
           </button>
         </div>
 

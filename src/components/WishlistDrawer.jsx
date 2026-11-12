@@ -1,5 +1,6 @@
 import React from 'react';
-import { X, Heart, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
+import { CloseIcon, HeartIcon, ShoppingBagIcon, TrashIcon } from './icons';
+import { formatPrice } from '../utils/currency';
 
 export default function WishlistDrawer({
   isOpen,
@@ -11,92 +12,110 @@ export default function WishlistDrawer({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-sm flex justify-end animate-fade-in">
+    <div 
+      className="fixed inset-0 z-50 overflow-hidden bg-black/60 flex justify-end"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wishlist-drawer-title"
+    >
       <div 
-        className="w-full max-w-md bg-white dark:bg-slate-900 h-full shadow-2xl flex flex-col justify-between border-l border-stone-200 dark:border-slate-800 animate-slide-in-right"
+        className="w-full max-w-md bg-[#faf8f5] dark:bg-[#15181d] h-full flex flex-col justify-between border-l border-[#ded7c8] dark:border-[#2c333d]"
         onClick={(e) => e.stopPropagation()}
       >
         
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-stone-200 dark:border-slate-800 shrink-0">
+        <div className="flex items-center justify-between p-4 border-b border-[#ded7c8] dark:border-[#2c333d] bg-[#f4f0e8] dark:bg-[#181b20] shrink-0">
           <div className="flex items-center gap-2">
-            <Heart className="w-5 h-5 text-rose-500 fill-current" />
-            <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white">
-              Saved Books Shelf
+            <HeartIcon size={18} filled={true} className="text-[#991b1b]" />
+            <h2 id="wishlist-drawer-title" className="font-display font-bold text-base text-[#1c1917] dark:text-[#f4f2ed]">
+              Saved Volumes
             </h2>
-            <span className="text-xs bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold px-2 py-0.5 rounded-full">
+            <span className="text-xs bg-[#ede8dd] dark:bg-[#20252c] text-[#78350f] font-bold px-2 py-0.2 rounded border border-[#ded7c8] dark:border-[#2c333d]">
               {wishlistItems.length}
             </span>
           </div>
 
           <button
             onClick={onClose}
-            className="p-2 rounded-full text-stone-400 hover:text-stone-700 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-1 rounded border border-transparent hover:border-[#ded7c8] dark:hover:border-[#2c333d] text-stone-500 hover:text-stone-900 dark:hover:text-white"
+            aria-label="Close dialog"
           >
-            <X className="w-5 h-5" />
+            <CloseIcon size={18} />
           </button>
         </div>
 
         {/* Content */}
-        <div className="overflow-y-auto p-5 space-y-4 flex-1">
+        <div className="overflow-y-auto p-4 space-y-3 flex-1">
           {wishlistItems.length === 0 ? (
-            <div className="text-center py-16 space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-400 flex items-center justify-center mx-auto">
-                <Heart className="w-8 h-8" />
+            <div className="text-center py-16 space-y-3">
+              <div className="w-12 h-12 rounded bg-[#ede8dd] dark:bg-[#20252c] text-[#991b1b] flex items-center justify-center mx-auto">
+                <HeartIcon size={22} />
               </div>
-              <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">
+              <h3 className="font-display font-bold text-base text-[#1c1917] dark:text-[#f4f2ed]">
                 Your saved shelf is empty
               </h3>
               <p className="text-xs text-stone-500 max-w-xs mx-auto">
-                Tap the heart on any book while browsing to save it to your personal reading wishlist!
+                Select the bookmark heart on any book listing to monitor price changes and availability.
               </p>
             </div>
           ) : (
             wishlistItems.map((book) => (
               <div
                 key={book.id}
-                className="flex items-center gap-3 p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/60 border border-stone-200 dark:border-slate-700/80"
+                className="flex items-center gap-3 p-3 rounded bg-[#f5f2eb] dark:bg-[#181b20] border border-[#ded7c8] dark:border-[#2c333d]"
               >
-                {/* Book Spine Mini */}
-                <div className={`w-14 h-20 rounded-lg bg-gradient-to-br ${book.cover.bgGradient || 'from-amber-600 to-stone-900'} p-1.5 text-white flex flex-col justify-between shrink-0 shadow-sm relative overflow-hidden`}>
-                  <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-black/40 pointer-events-none" />
-                  <span className="text-[7px] uppercase font-bold text-amber-200">{book.genre}</span>
-                  <p className="font-display font-bold text-[9px] text-white line-clamp-2 leading-tight">{book.title}</p>
-                  <span className="text-[7px] text-stone-300">{book.condition}</span>
+                {/* Book Cover Thumbnail */}
+                <div className={`w-12 h-18 rounded ${book.cover?.bgColor || 'bg-[#78350f]'} shrink-0 border border-[#ded7c8] dark:border-[#2c333d] overflow-hidden flex flex-col justify-between`}>
+                  {book.coverImage || book.isbn ? (
+                    <img 
+                      src={book.coverImage || `https://covers.openlibrary.org/b/isbn/${book.isbn.replace(/[^0-9]/g, '')}-M.jpg`}
+                      alt={book.title}
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    />
+                  ) : (
+                    <div className="p-1 text-[#faf8f5]">
+                      <span className="text-[7px] uppercase font-bold text-amber-200">{book.genre}</span>
+                      <p className="font-display font-bold text-[8px] text-white line-clamp-2 leading-tight">{book.title}</p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Details */}
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-display font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                  <h4 className="font-display font-bold text-xs text-[#1c1917] dark:text-[#f4f2ed] truncate">
                     {book.title}
                   </h4>
-                  <p className="text-[11px] text-stone-500 dark:text-slate-400 truncate">
+                  <p className="text-[11px] text-stone-500 truncate">
                     by {book.author}
                   </p>
                   <div className="flex items-baseline gap-1.5 mt-0.5">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white">
-                      ${book.price.toFixed(2)}
+                    <span className="text-xs font-bold text-[#1c1917] dark:text-[#f4f2ed]">
+                      {formatPrice(book.price)}
                     </span>
                     <span className="text-[10px] text-stone-400 line-through">
-                      ${book.originalPrice.toFixed(2)}
+                      {formatPrice(book.originalPrice)}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 mt-2 pt-2 border-t border-stone-200 dark:border-slate-700">
+                  <div className="flex items-center gap-2 mt-2 pt-2 border-t border-[#ded7c8] dark:border-[#2c333d]">
                     <button
+                      type="button"
                       onClick={() => onMoveToCart(book)}
-                      className="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white flex items-center justify-center gap-1.5 transition-colors"
+                      className="flex-1 py-1.5 px-3 rounded text-xs font-semibold bg-[#b45309] hover:bg-[#92400e] text-[#faf8f5] flex items-center justify-center gap-1.5"
                     >
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                      <span>Move to Cart</span>
+                      <ShoppingBagIcon size={13} />
+                      <span>Transfer to Cart</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => onRemoveWishlist(book.id)}
-                      className="p-1.5 text-stone-400 hover:text-rose-500 rounded-lg transition-colors"
+                      className="p-1 text-stone-400 hover:text-red-700"
                       title="Remove from saved"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <TrashIcon size={14} />
                     </button>
                   </div>
                 </div>
@@ -106,12 +125,12 @@ export default function WishlistDrawer({
         </div>
 
         {wishlistItems.length > 0 && (
-          <div className="p-4 border-t border-stone-200 dark:border-slate-800 bg-stone-50 dark:bg-slate-900/90 text-center">
+          <div className="p-3 border-t border-[#ded7c8] dark:border-[#2c333d] bg-[#f4f0e8] dark:bg-[#181b20] text-center">
             <button
               onClick={onClose}
-              className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+              className="text-xs font-semibold text-[#b45309] hover:underline"
             >
-              Continue Browsing Books
+              Return to Catalog
             </button>
           </div>
         )}

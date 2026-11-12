@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle, AlertCircle, Info, X } from 'lucide-react';
+import { CheckCircleIcon, AlertCircleIcon, InfoIcon, CloseIcon } from './icons';
 
 export default function Toast({ toast, onClose }) {
   if (!toast) return null;
@@ -7,24 +7,25 @@ export default function Toast({ toast, onClose }) {
   const getIcon = () => {
     switch (toast.type) {
       case 'success':
-        return <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />;
+        return <CheckCircleIcon size={16} className="text-emerald-700 dark:text-emerald-400 shrink-0" />;
       case 'error':
-        return <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />;
+        return <AlertCircleIcon size={16} className="text-red-700 dark:text-red-400 shrink-0" />;
       default:
-        return <Info className="w-4 h-4 text-amber-500 shrink-0" />;
+        return <InfoIcon size={16} className="text-[#b45309] shrink-0" />;
     }
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 animate-scale-in max-w-sm">
-      <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 shadow-xl text-xs sm:text-sm font-medium text-slate-800 dark:text-white">
+    <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+      <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded bg-[#faf8f5] dark:bg-[#181b20] border border-[#ded7c8] dark:border-[#2c333d] text-xs font-medium text-[#1c1917] dark:text-[#f4f2ed]">
         {getIcon()}
-        <span className="flex-1">{toast.message}</span>
+        <span className="flex-1 leading-normal">{toast.message}</span>
         <button
           onClick={onClose}
-          className="text-stone-400 hover:text-stone-700 dark:hover:text-white p-1"
+          className="text-stone-400 hover:text-stone-800 dark:hover:text-white p-0.5"
+          aria-label="Dismiss notification"
         >
-          <X className="w-3.5 h-3.5" />
+          <CloseIcon size={14} />
         </button>
       </div>
     </div>
