@@ -227,6 +227,9 @@ export function ordersRouter(db) {
 
   // Development-only sandbox payment verification
   router.post('/orders/:id/pay', requireAuth, express.json({ limit: '4kb' }), async (req, res) => {
+    if (process.env.NODE_ENV === 'production' && process.env.ENABLE_SANDBOX_PAYMENTS !== 'true') {
+      return res.status(503).json({ error: 'Live payment provider is not configured.' });
+    }
     const parsed = paymentActionSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0].message });

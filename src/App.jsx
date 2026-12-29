@@ -1,20 +1,22 @@
 import { revealOnce } from './lib/motion';
 import './styles/motion.css';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Catalogue from './components/Catalogue';
 import { defaults } from './lib/catalogue';
 import BookDetails from './components/BookDetails';
 import useBookRoute from './lib/useBookRoute';
-import SellBookModal from './components/SellBookModal';
 import CartDrawer from './components/CartDrawer';
-import CheckoutModal from './components/CheckoutModal';
-import OrdersModal from './components/OrdersModal';
 import WishlistDrawer from './components/WishlistDrawer';
 import AuthModal from './components/AuthModal';
-import TermsModal from './components/TermsModal';
-import PrivacyModal from './components/PrivacyModal';
+
+const SellBookModal = lazy(() => import('./components/SellBookModal'));
+const CheckoutModal = lazy(() => import('./components/CheckoutModal'));
+const OrdersModal = lazy(() => import('./components/OrdersModal'));
+const SellerDashboardModal = lazy(() => import('./components/SellerDashboardModal'));
+const TermsModal = lazy(() => import('./components/TermsModal'));
+const PrivacyModal = lazy(() => import('./components/PrivacyModal'));
 import Footer from './components/Footer';
 import Toast from './components/Toast';
 import { api } from './lib/api';
@@ -100,6 +102,7 @@ export default function App() {
   const [authModalMode, setAuthModalMode] = useState('login');
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const [isSellerDashboardOpen, setIsSellerDashboardOpen] = useState(false);
   const [checkoutData, setCheckoutData] = useState(null);
 
   // Toast state
@@ -397,31 +400,44 @@ export default function App() {
         onMoveToCart={handleMoveWishlistToCart}
       />
 
-      <CheckoutModal
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        checkoutData={checkoutData}
-        user={user}
-        onRequireAuth={() => {
-          setAuthModalMode('login');
-          setIsAuthModalOpen(true);
-        }}
-        onViewOrders={() => setIsOrdersOpen(true)}
-        onOrderCompleted={(orderId) => {
-          setCartItems([]);
-          showToast(`Order #${orderId} confirmed`, 'success');
-        }}
-      />
+      <Suspense fallback={null}>
+        <CheckoutModal
+          isOpen={isCheckoutOpen}
+          onClose={() => setIsCheckoutOpen(false)}
+          checkoutData={checkoutData}
+          user={currentUser}
+          onRequireAuth={() => {
+            setAuthModalMode('login');
+            setIsAuthModalOpen(true);
+          }}
+          onViewOrders={() => setIsOrdersOpen(true)}
+          onOrderCompleted={(orderId) => {
+            setCartItems([]);
+            showToast(`Order #${orderId} confirmed`, 'success');
+          }}
+        />
 
-      <OrdersModal
-        isOpen={isOrdersOpen}
-        onClose={() => setIsOrdersOpen(false)}
-        user={user}
-        onRequireAuth={() => {
-          setAuthModalMode('login');
-          setIsAuthModalOpen(true);
-        }}
-      />
+        <OrdersModal
+          isOpen={isOrdersOpen}
+          onClose={() => setIsOrdersOpen(false)}
+          user={currentUser}
+          onRequireAuth={() => {
+            setAuthModalMode('login');
+            setIsAuthModalOpen(true);
+          }}
+        />
+
+        <SellerDashboardModal
+          isOpen={isSellerDashboardOpen}
+          onClose={() => setIsSellerDashboardOpen(false)}
+          user={currentUser}
+          onRequireAuth={() => {
+            setAuthModalMode('login');
+            setIsAuthModalOpen(true);
+          }}
+          onOpenSellModal={() => setIsSellModalOpen(true)}
+        />
+      </Suspense>
 
       {isAuthModalOpen && <AuthModal
         isOpen

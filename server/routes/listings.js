@@ -152,6 +152,168 @@ export function sellerRouter(db) {
       { isolationLevel: 'Serializable', timeout: 15000 });
     res.status(201).json(result);
   });
+
+  // Phase 8: Seller Dashboard, My Listings, and Seller Orders
+  const VALID_SELLER_TRANSITIONS = {
+    PAID: ['ACCEPTED', 'CANCELLED'],
+    ACCEPTED: ['SHIPPED', 'CANCELLED'],
+    SHIPPED: ['DELIVERED'],
+  };
+
+  router.get('/dashboard', async (req, res) => {
+    if (!req.userId) return res.status(401).json({ error: 'Sign in first.' });
+    const seller = await db.sellerProfile.findUnique({ where: { userId: req.userId } });
+    if (!seller) {
+      return res.json({
+        seller: null,
+        stats: { activeListings: 0, soldBooks: 0, pendingFulfillment: 0, completedOrders: 0, earningsPaise: 0 },
+        listings: [],
+        orders: [],
+      });
+    }
+
+    const [listings, subOrders] = await Promise.all([
+      db.listing.findMany({
+        where: { sellerId: seller.id, status: { not: 'REMOVED' } },
+        orderBy: { updatedAt: 'desc' },
+        include: {
+          book: { select: { title: true, authors: true, coverImage: true, slug: true } },
+          _count: { select: { orderItems: true } },
+        },
+      }),
+      db.subOrder.findMany({
+        where: { sellerId: seller.id },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          items: true,
+          order: {
+            select: {
+              id: true,
+              orderNumber: true,
+              status: true,
+              buyerName: true,
+              shippingAddress: true,
+              createdAt: true,
+              razorpayOrderId: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    const paidOrders = subOrders.filter((s) => s.order?.status === 'PAID');
+    const stats = {
+      activeListings: listings.filter((l) => l.status === 'ACTIVE').length,
+      soldBooks: paidOrders.filter((s) => s.status !== 'CANCELLED').length,
+      pendingFulfillment: paidOrders.filter((s) => ['PAID', 'ACCEPTED'].includes(s.status)).length,
+      completedOrders: paidOrders.filter((s) => ['DELIVERED', 'COMPLETED'].includes(s.status)).length,
+      earningsPaise: paidOrders
+        .filter((s) => s.status !== 'CANCELLED')
+        .reduce((sum, s) => sum + (s.payoutAmountPaise || 0), 0),
+    };
+
+    res.json({ seller, stats, listings, orders: subOrders });
+  });
+
+  router.patch('/listings/:id', express.json({ limit: '4kb' }), async (req, res) => {
+    if (!req.userId) return res.status(401).json({ error: 'Sign in first.' });
+    const listing = await db.listing.findFirst({
+      where: owned(req.userId, req.params.id),
+      include: { _count: { select: { orderItems: true } } },
+    });
+    if (!listing) return res.status(404).json({ error: 'Listing not found.' });
+    if (listing.status === 'SOLD_OUT' || listing.status === 'REMOVED') {
+      return res.status(409).json({ error: 'Sold or removed listings cannot be edited.' });
+    }
+
+    const patchSchema = z.object({
+      priceRupees: z.number().min(10).max(50000).optional(),
+      conditionNotes: z.string().trim().max(500).optional(),
+      status: z.enum(['ACTIVE', 'PAUSED']).optional(),
+    });
+    const parsed = patchSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+
+    const data = {};
+    if (parsed.data.priceRupees !== undefined) {
+      data.pricePaise = Math.round(parsed.data.priceRupees * 100);
+    }
+    if (parsed.data.conditionNotes !== undefined) {
+      data.conditionNotes = parsed.data.conditionNotes;
+    }
+    if (parsed.data.status !== undefined) {
+      data.status = parsed.data.status;
+    }
+
+    const updated = await db.listing.update({
+      where: { id: listing.id },
+      data,
+      include: { book: { select: { title: true, authors: true, coverImage: true, slug: true } } },
+    });
+    res.json({ listing: updated });
+  });
+
+  router.delete('/listings/:id', async (req, res) => {
+    if (!req.userId) return res.status(401).json({ error: 'Sign in first.' });
+    const listing = await db.listing.findFirst({
+      where: owned(req.userId, req.params.id),
+      include: { _count: { select: { orderItems: true } } },
+    });
+    if (!listing) return res.status(404).json({ error: 'Listing not found.' });
+    if (listing._count?.orderItems > 0) {
+      return res.status(409).json({ error: 'Cannot remove a listing with existing orders.' });
+    }
+
+    await db.listing.update({
+      where: { id: listing.id },
+      data: { status: 'REMOVED' },
+    });
+    res.json({ ok: true });
+  });
+
+  router.patch('/orders/:subOrderId/status', express.json({ limit: '4kb' }), async (req, res) => {
+    if (!req.userId) return res.status(401).json({ error: 'Sign in first.' });
+    const subOrder = await db.subOrder.findFirst({
+      where: { id: req.params.subOrderId, seller: { userId: req.userId } },
+      include: { order: { select: { status: true } } },
+    });
+    if (!subOrder) return res.status(404).json({ error: 'Order not found.' });
+    if (subOrder.order?.status !== 'PAID') {
+      return res.status(409).json({ error: 'Only paid orders can be fulfilled.' });
+    }
+
+    const statusSchema = z.object({
+      status: z.enum(['ACCEPTED', 'SHIPPED', 'DELIVERED', 'CANCELLED']),
+      courierName: z.string().trim().max(80).optional(),
+      trackingNumber: z.string().trim().max(80).optional(),
+      trackingUrl: z.string().trim().max(250).optional(),
+    });
+    const parsed = statusSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0].message });
+
+    const allowed = VALID_SELLER_TRANSITIONS[subOrder.status] || [];
+    if (!allowed.includes(parsed.data.status)) {
+      return res.status(409).json({ error: `Cannot transition from ${subOrder.status} to ${parsed.data.status}.` });
+    }
+
+    const updateData = { status: parsed.data.status };
+    if (parsed.data.status === 'SHIPPED') {
+      updateData.dispatchedAt = new Date();
+      if (parsed.data.courierName) updateData.courierName = parsed.data.courierName;
+      if (parsed.data.trackingNumber) updateData.trackingNumber = parsed.data.trackingNumber;
+      if (parsed.data.trackingUrl) updateData.trackingUrl = parsed.data.trackingUrl;
+    }
+    if (parsed.data.status === 'DELIVERED') {
+      updateData.deliveredAt = new Date();
+    }
+
+    const updated = await db.subOrder.update({
+      where: { id: subOrder.id },
+      data: updateData,
+      include: { items: true },
+    });
+    res.json({ subOrder: updated });
+  });
   router.use((err, req, res, _next) => {
     if (err.publicStatus) return res.status(err.publicStatus).json({ error: err.message });
     if (err instanceof z.ZodError) {
