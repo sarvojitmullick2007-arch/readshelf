@@ -1,429 +1,337 @@
-import React, { useState } from 'react';
-import { CloseIcon, PlusCircleIcon } from './icons';
-import confetti from 'canvas-confetti';
-import { CATEGORIES, CONDITIONS } from '../data/initialBooks';
-import { formatPrice } from '../utils/currency';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, CircleCheck, ImagePlus, X } from 'lucide-react';
+import { api } from '../lib/api';
+import { checkStep, conditions, formats, isbnDigits, maxBytes, photoTypes, validISBN } from '../lib/listing';
+import { INDIAN_STATES } from '../types/index';
+import { fetchBookMetadataByIsbn } from '../services/pricingService';
+import AuthModal from './AuthModal';
+import TermsModal from './TermsModal';
+import BookCover from './BookCover';
+import '../styles/seller.css';
 
-const COVER_CLOTHS = [
-  { id: 'amber', label: 'Saddle Brown', bgColor: 'bg-[#78350f]' },
-  { id: 'indigo', label: 'Classic Navy', bgColor: 'bg-[#1e3a5f]' },
-  { id: 'emerald', label: 'Deep Forest', bgColor: 'bg-[#1c3f39]' },
-  { id: 'rose', label: 'Burgundy Clay', bgColor: 'bg-[#4a2e2b]' },
-  { id: 'slate', label: 'Charcoal Slate', bgColor: 'bg-[#1f2937]' },
-  { id: 'ochre', label: 'Antique Ochre', bgColor: 'bg-[#854d0e]' }
-];
+const steps = ['Book Details', 'Condition', 'Photos', 'Pricing', 'Review & Publish'];
+const fresh = () => ({
+  id: crypto.randomUUID(), title: '', author: '', isbn: '', publisher: '', pages: '',
+  genre: '', format: '', description: '', condition: '', notes: '', price: '', mrp: '', photos: [],
+});
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 });
 
-export default function SellBookModal({
-  isOpen,
-  onClose,
-  onBookCreated,
-  currentUser
-}) {
-  const [formData, setFormData] = useState({
-    title: '',
-    author: '',
-    genre: 'Fiction',
-    price: '',
-    originalPrice: '',
-    condition: 'Like New',
-    conditionNote: '',
-    format: 'Paperback',
-    pages: '',
-    description: '',
-    sellerName: currentUser ? currentUser.name : 'Sarah Miller',
-    location: 'Mumbai, MH',
-    coverBg: COVER_CLOTHS[0].bgColor
+async function preview(file) {
+  if (!photoTypes.includes(file.type) || !file.size || file.size > maxBytes) {
+    throw Error('Select a JPEG, PNG or WebP file up to 3 MB.');
+  }
+  const src = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(Error('Could not read this photo.'));
+    reader.readAsDataURL(file);
   });
+  const image = new Image();
+  image.src = src;
+  await image.decode().catch(() => { throw Error('This image cannot be opened. Choose another photo.'); });
+  if (Math.min(image.width, image.height) < 64 || image.width * image.height > 24000000) {
+    throw Error('Use photos at least 64 pixels per side and up to 24 megapixels.');
+  }
+  return src;
+}
 
-  const [errors, setErrors] = useState({});
-
-  if (!isOpen) return null;
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: null }));
-    }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const newErrors = {};
-
-    if (!formData.title.trim()) newErrors.title = 'Title is required';
-    if (!formData.author.trim()) newErrors.author = 'Author is required';
-    if (!formData.price || parseFloat(formData.price) <= 0) newErrors.price = 'Valid price is required';
-    if (!formData.originalPrice || parseFloat(formData.originalPrice) < parseFloat(formData.price)) {
-      newErrors.originalPrice = 'Must be greater than or equal to asking price';
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    const priceNum = parseFloat(formData.price);
-    const origPriceNum = parseFloat(formData.originalPrice) || (priceNum * 1.5);
-    const sName = formData.sellerName || 'Verified Member';
-    const sInitials = sName.substring(0, 2).toUpperCase();
-
-    const newBook = {
-      id: `book-${Date.now()}`,
-      title: formData.title.trim(),
-      author: formData.author.trim(),
-      genre: formData.genre,
-      price: priceNum,
-      originalPrice: origPriceNum,
-      rating: 5.0,
-      reviewsCount: 1,
-      condition: formData.condition,
-      conditionNote: formData.conditionNote.trim() || 'Carefully stored in private library. Clean pages and solid spine binding.',
-      format: formData.format,
-      pages: parseInt(formData.pages, 10) || 280,
-      isbn: `978-${Math.floor(1000000000 + Math.random() * 9000000000)}`,
-      publishedYear: new Date().getFullYear(),
-      language: 'English',
-      featured: true,
-      seller: {
-        name: sName,
-        initials: sInitials,
-        verified: true,
-        rating: 5.0,
-        sales: 1,
-        location: formData.location || 'Local Reader'
-      },
-      cover: {
-        bgColor: formData.coverBg,
-        accent: '#fde68a',
-        subtitle: `Edition by ${formData.author}`,
-        tagline: 'RECENTLY LISTED BY COMMUNITY'
-      },
-      description: formData.description.trim() || `Exciting ${formData.genre} title by ${formData.author}. Well cared for and looking for its next reader.`
-    };
-
-    try {
-      confetti({
-        particleCount: 40,
-        spread: 60,
-        origin: { y: 0.6 }
-      });
-    } catch {
-      // safe fallback
-    }
-
-    onBookCreated(newBook);
-    onClose();
-  };
-
-  const discountPreview = formData.price && formData.originalPrice 
-    ? Math.max(0, Math.round(((parseFloat(formData.originalPrice) - parseFloat(formData.price)) / parseFloat(formData.originalPrice)) * 100))
-    : 0;
-
-  return (
-    <div 
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-4 sm:p-6"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="sell-modal-title"
-    >
-      <div 
-        className="relative w-full max-w-4xl bg-[#faf8f5] dark:bg-[#15181d] rounded-lg border border-[#ded7c8] dark:border-[#2c333d] overflow-hidden max-h-[92vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-b border-[#ded7c8] dark:border-[#2c333d] bg-[#f4f0e8] dark:bg-[#181b20] shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded bg-[#ede8dd] dark:bg-[#20252c] text-[#b45309] flex items-center justify-center">
-              <PlusCircleIcon size={16} />
-            </div>
-            <div>
-              <h2 id="sell-modal-title" className="font-display font-bold text-base text-[#1c1917] dark:text-[#f4f2ed]">
-                List a Book for Sale
-              </h2>
-              <p className="text-[11px] text-stone-500">
-                0% listing fee &bull; Direct connection with verified readers
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded border border-transparent hover:border-[#ded7c8] dark:hover:border-[#2c333d] text-stone-500 hover:text-stone-900 dark:hover:text-white"
-            aria-label="Close dialog"
-          >
-            <CloseIcon size={18} />
-          </button>
-        </div>
-
-        {/* Modal Body */}
-        <div className="overflow-y-auto p-6 sm:p-8 flex-1">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            {/* Form Column */}
-            <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-4">
-              
-              {/* Title & Author */}
-              <div className="space-y-3">
-                <div>
-                  <label htmlFor="book-title" className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-1">
-                    Book Title *
-                  </label>
-                  <input
-                    id="book-title"
-                    type="text"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleChange}
-                    placeholder="e.g. Sapiens: A Brief History of Humankind"
-                    className={`w-full px-3 py-2 text-xs sm:text-sm bg-[#f5f2eb] dark:bg-[#181b20] rounded border ${errors.title ? 'border-red-600' : 'border-[#ded7c8] dark:border-[#2c333d]'} text-[#1c1917] dark:text-[#f4f2ed] focus:outline-none focus:border-[#b45309]`}
-                  />
-                  {errors.title && <p className="text-xs text-red-600 mt-1">{errors.title}</p>}
-                </div>
-
-                <div>
-                  <label htmlFor="book-author" className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-1">
-                    Author *
-                  </label>
-                  <input
-                    id="book-author"
-                    type="text"
-                    name="author"
-                    value={formData.author}
-                    onChange={handleChange}
-                    placeholder="e.g. Yuval Noah Harari"
-                    className={`w-full px-3 py-2 text-xs sm:text-sm bg-[#f5f2eb] dark:bg-[#181b20] rounded border ${errors.author ? 'border-red-600' : 'border-[#ded7c8] dark:border-[#2c333d]'} text-[#1c1917] dark:text-[#f4f2ed] focus:outline-none focus:border-[#b45309]`}
-                  />
-                  {errors.author && <p className="text-xs text-red-600 mt-1">{errors.author}</p>}
-                </div>
-              </div>
-
-              {/* Genre & Format */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="book-genre" className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-1">
-                    Genre / Category
-                  </label>
-                  <select
-                    id="book-genre"
-                    name="genre"
-                    value={formData.genre}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 text-xs bg-[#f5f2eb] dark:bg-[#181b20] rounded border border-[#ded7c8] dark:border-[#2c333d] text-[#1c1917] dark:text-[#f4f2ed] focus:outline-none focus:border-[#b45309]"
-                  >
-                    {CATEGORIES.filter(c => c.id !== 'all').map(cat => (
-                      <option key={cat.id} value={cat.id}>{cat.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="book-format" className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-1">
-                    Format
-                  </label>
-                  <select
-                    id="book-format"
-                    name="format"
-                    value={formData.format}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 text-xs bg-[#f5f2eb] dark:bg-[#181b20] rounded border border-[#ded7c8] dark:border-[#2c333d] text-[#1c1917] dark:text-[#f4f2ed] focus:outline-none focus:border-[#b45309]"
-                  >
-                    <option value="Paperback">Paperback</option>
-                    <option value="Hardcover">Hardcover</option>
-                    <option value="Special Edition">Special Edition</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Condition & Pages */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="book-condition" className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-1">
-                    Condition Standard
-                  </label>
-                  <select
-                    id="book-condition"
-                    name="condition"
-                    value={formData.condition}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 text-xs bg-[#f5f2eb] dark:bg-[#181b20] rounded border border-[#ded7c8] dark:border-[#2c333d] text-[#1c1917] dark:text-[#f4f2ed] focus:outline-none focus:border-[#b45309]"
-                  >
-                    {CONDITIONS.filter(c => c.id !== 'all').map(cond => (
-                      <option key={cond.id} value={cond.id}>{cond.label}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="book-pages" className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-1">
-                    Page Count (optional)
-                  </label>
-                  <input
-                    id="book-pages"
-                    type="number"
-                    name="pages"
-                    value={formData.pages}
-                    onChange={handleChange}
-                    placeholder="e.g. 384"
-                    className="w-full px-3 py-2 text-xs bg-[#f5f2eb] dark:bg-[#181b20] rounded border border-[#ded7c8] dark:border-[#2c333d] text-[#1c1917] dark:text-[#f4f2ed] focus:outline-none focus:border-[#b45309]"
-                  />
-                </div>
-              </div>
-
-              {/* Pricing */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="book-price" className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-1">
-                    Asking Price (INR) *
-                  </label>
-                  <input
-                    id="book-price"
-                    type="number"
-                    step="0.01"
-                    name="price"
-                    value={formData.price}
-                    onChange={handleChange}
-                    placeholder="999.00"
-                    className={`w-full px-3 py-2 text-xs bg-[#f5f2eb] dark:bg-[#181b20] rounded border ${errors.price ? 'border-red-600' : 'border-[#ded7c8] dark:border-[#2c333d]'} text-[#1c1917] dark:text-[#f4f2ed] focus:outline-none focus:border-[#b45309]`}
-                  />
-                  {errors.price && <p className="text-xs text-red-600 mt-1">{errors.price}</p>}
-                </div>
-
-                <div>
-                  <label htmlFor="book-orig-price" className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-1">
-                    Original Retail Price *
-                  </label>
-                  <input
-                    id="book-orig-price"
-                    type="number"
-                    step="0.01"
-                    name="originalPrice"
-                    value={formData.originalPrice}
-                    onChange={handleChange}
-                    placeholder="1999.00"
-                    className={`w-full px-3 py-2 text-xs bg-[#f5f2eb] dark:bg-[#181b20] rounded border ${errors.originalPrice ? 'border-red-600' : 'border-[#ded7c8] dark:border-[#2c333d]'} text-[#1c1917] dark:text-[#f4f2ed] focus:outline-none focus:border-[#b45309]`}
-                  />
-                  {errors.originalPrice && <p className="text-xs text-red-600 mt-1">{errors.originalPrice}</p>}
-                </div>
-              </div>
-
-              {/* Condition Note */}
-              <div>
-                <label htmlFor="book-cond-note" className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-1">
-                  Physical Condition Disclosure
-                </label>
-                <textarea
-                  id="book-cond-note"
-                  rows={2}
-                  name="conditionNote"
-                  value={formData.conditionNote}
-                  onChange={handleChange}
-                  placeholder="Mention binding status, marks, or dust jacket inclusion..."
-                  className="w-full px-3 py-2 text-xs bg-[#f5f2eb] dark:bg-[#181b20] rounded border border-[#ded7c8] dark:border-[#2c333d] text-[#1c1917] dark:text-[#f4f2ed] focus:outline-none focus:border-[#b45309]"
-                />
-              </div>
-
-              {/* Cover Cloth Selection (Solid cloth-bound swatches, no harsh gradients) */}
-              <div>
-                <span className="text-xs font-semibold text-[#1c1917] dark:text-[#f4f2ed] block mb-2">
-                  Cover Presentation Theme
-                </span>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {COVER_CLOTHS.map((cloth) => (
-                    <button
-                      key={cloth.id}
-                      type="button"
-                      onClick={() => setFormData(prev => ({ ...prev, coverBg: cloth.bgColor }))}
-                      className={`p-2 rounded text-[11px] font-medium border text-center ${
-                        formData.coverBg === cloth.bgColor
-                          ? 'border-[#b45309] bg-[#ede8dd] dark:bg-[#20252c] text-[#b45309] font-bold'
-                          : 'border-[#ded7c8] dark:border-[#2c333d] bg-[#f5f2eb] dark:bg-[#181b20] text-stone-600 dark:text-stone-300'
-                      }`}
-                    >
-                      <div className={`w-full h-4 rounded-sm ${cloth.bgColor} mb-1`} />
-                      <span className="text-[10px] truncate block">{cloth.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Submit Button */}
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  className="w-full py-2.5 px-4 rounded bg-[#b45309] hover:bg-[#92400e] text-[#faf8f5] font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2"
-                >
-                  <PlusCircleIcon size={14} />
-                  <span>Publish Community Listing</span>
-                </button>
-              </div>
-
-            </form>
-
-            {/* Right Column: Live Book Preview Card */}
-            <div className="lg:col-span-5 flex flex-col items-center">
-              <span className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
-                Live Catalog Preview
-              </span>
-
-              <div className="w-full max-w-[260px] bg-[#faf8f5] dark:bg-[#181b20] rounded-lg border border-[#ded7c8] dark:border-[#2c333d] p-4 space-y-3">
-                <div className={`w-full h-60 rounded ${formData.coverBg} p-4 text-[#faf8f5] flex flex-col justify-between border border-black/20 relative select-none`}>
-                  <div className="flex justify-between items-start">
-                    <span className="text-[9px] font-bold uppercase bg-black/50 px-2 py-0.5 rounded border border-white/20">
-                      {formData.genre}
-                    </span>
-                    {discountPreview > 0 && (
-                      <span className="text-[9px] font-bold bg-[#faf8f5] text-[#1c1917] px-1.5 py-0.5 rounded">
-                        {discountPreview}% Off
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="my-auto text-center px-1">
-                    <h3 className="font-display font-bold text-lg text-white leading-tight line-clamp-2">
-                      {formData.title || 'Untitled Book'}
-                    </h3>
-                    <p className="text-xs text-stone-200 mt-1">
-                      {formData.author || 'Author Name'}
-                    </p>
-                  </div>
-
-                  <div className="flex justify-between text-[10px] text-stone-300 border-t border-white/20 pt-1.5">
-                    <span>{formData.format}</span>
-                    <span>{formData.condition}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 pt-1">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-lg font-bold font-display text-[#1c1917] dark:text-[#f4f2ed]">
-                      {formData.price ? formatPrice(parseFloat(formData.price)) : '₹0.00'}
-                    </span>
-                    {formData.originalPrice && (
-                      <span className="text-xs text-stone-400 line-through">
-                        {formatPrice(parseFloat(formData.originalPrice))}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="pt-2 border-t border-[#ded7c8] dark:border-[#2c333d] flex items-center justify-between text-[11px] text-stone-500">
-                    <div className="flex items-center gap-1">
-                      <span className="w-4 h-4 rounded bg-[#ede8dd] dark:bg-[#20252c] text-[#78350f] text-[9px] font-bold flex items-center justify-center">
-                        {(formData.sellerName || 'SE').substring(0, 2).toUpperCase()}
-                      </span>
-                      <span className="truncate max-w-[100px]">{formData.sellerName || 'You'}</span>
-                    </div>
-                    <span>{formData.location}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-      </div>
+function PhotoStrip({ photos, remove }) {
+  return <div className="copy-photos">{photos.map((src, i) => (
+    <div key={i}>
+      <img src={src} alt={`Copy photo ${i + 1}`} />
+      {remove && <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => remove(i)}><X size={16} /></button>}
     </div>
+  ))}</div>;
+}
+
+export default function SellBookModal({ currentUser, onUser, onClose, onBookCreated, categories, books }) {
+  const modal = useRef(null);
+  const body = useRef(null);
+  const submitting = useRef(false);
+  const [data, setData] = useState(fresh);
+  const [profile, setProfile] = useState({});
+  const [step, setStep] = useState(0);
+  const [furthest, setFurthest] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [lookup, setLookup] = useState('');
+  const [screen, setScreen] = useState('form');
+  const [auth, setAuth] = useState(false);
+  const [terms, setTerms] = useState(false);
+  const [listing, setListing] = useState(null);
+  const [mine, setMine] = useState([]);
+  const genres = categories.filter(item => item.slug !== 'all');
+
+  useEffect(() => {
+    const dialog = modal.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event) { event.preventDefault(); event.returnValue = true; }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  useEffect(() => {
+    body.current.scrollTop = 0;
+    body.current.focus({ preventScroll: true });
+  }, [step, screen]);
+
+  function close() {
+    if (auth) return setAuth(false);
+    if (terms) return setTerms(false);
+    if (submitting.current) return;
+    if (!dirty || window.confirm('Discard your unsaved listing and photos?')) onClose();
+  }
+  function change(fields) {
+    setDirty(true);
+    setError('');
+    setData(prev => ({ ...prev, ...fields }));
+  }
+  function jump(index) {
+    for (let i = step; i < index; i++) {
+      const issue = checkStep(i, data, data.photos.length, currentUser?.verifiedSeller);
+      if (issue) { setStep(i); setError(issue); return; }
+    }
+    setError('');
+    setStep(index);
+    setFurthest(prev => Math.max(prev, index));
+  }
+  function field(name, label, props = {}, choices) {
+    const attrs = {
+      value: data[name], onChange: e => {
+        if (name === 'isbn') setLookup('');
+        change({ [name]: e.target.value });
+      }, ...props,
+    };
+    return <label>{label}
+      {choices ? <select {...attrs}><option value="">Select</option>{choices.map(([value, text]) =>
+        <option key={value} value={value}>{text}</option>)}</select> :
+        props.rows ? <textarea {...attrs} /> : <input {...attrs} />}
+    </label>;
+  }
+
+  async function lookupISBN() {
+    setLookup('');
+    if (!validISBN(data.isbn)) return setError('Enter a valid ISBN-10 or ISBN-13 to look up this edition.');
+    setBusy('Looking up ISBN...');
+    setError('');
+    try {
+      const isbn = isbnDigits(data.isbn);
+      const match = books.find(book => [book.isbn13, book.isbn10, book.isbn].includes(isbn))
+        || await fetchBookMetadataByIsbn(isbn, { signal: AbortSignal.timeout(9000) });
+      if (!match?.title) return setLookup('No exact match. Enter the details manually.');
+      const genre = genres.find(g => g.name === match.genre)?.slug;
+      change({ title: match.title, author: match.author || '', genre: genre || '',
+        publisher: match.publisher || '', pages: String(match.pages || ''),
+        description: match.description?.slice(0, 2000) || '',
+        format: formats.includes(match.format) ? match.format : '',
+        mrp: match.mrp ? String(match.mrp) : '' });
+      setLookup('ISBN matched. Check the details against your copy.');
+    } catch { setLookup('Lookup unavailable. You can still enter the details manually.'); }
+    finally { setBusy(''); }
+  }
+
+  async function addFiles(files) {
+    if (busy || !files.length) return;
+    if (data.photos.length + files.length > 6) return setError('Choose up to six photos in total.');
+    setBusy('Preparing previews...');
+    try {
+      const photos = [...data.photos];
+      for (const file of files) {
+        const src = await preview(file);
+        if (photos.includes(src)) throw Error('Choose different views of your book.');
+        photos.push(src);
+      }
+      change({ photos });
+    } catch (err) { setError(err.message); }
+    finally { setBusy(''); }
+  }
+
+  async function showListings(id) {
+    if (!currentUser) return setAuth(true);
+    setError('');
+    setBusy('Loading listings...');
+    try {
+      if (id) setListing(await api.listing(id));
+      else setMine(await api.myListings());
+      setScreen(id ? 'listing' : 'mine');
+    } catch (err) {
+      if (err.status === 401) onUser(null);
+      setError(err.message);
+    } finally { setBusy(''); }
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy || submitting.current) return;
+    if (step < 4) return jump(step + 1);
+    for (let i = 0; i < 4; i++) {
+      const issue = checkStep(i, data, data.photos.length, currentUser?.verifiedSeller);
+      if (issue) { jump(i); setError(issue); return; }
+    }
+    if (!currentUser) return setAuth(true);
+    submitting.current = true;
+    setBusy('Uploading and publishing...');
+    setError('');
+    try {
+      const result = await api.publish({ ...data, profile: currentUser.sellerReady ? undefined : profile });
+      if (!result?.id || result.status !== 'ACTIVE') throw Error('Publication was not confirmed. Retry to check this listing.');
+      setListing(result);
+      setDirty(false);
+      setScreen('success');
+      onBookCreated(result);
+    } catch (err) {
+      if (err.status === 401) { onUser(null); setAuth(true); }
+      setError(err.message);
+    } finally { submitting.current = false; setBusy(''); }
+  }
+
+  function another() {
+    setData(fresh());
+    setProfile({});
+    setLookup('');
+    setFurthest(0);
+    jump(0);
+    setScreen('form');
+  }
+  const cover = { ...data, isbn: validISBN(data.isbn) ? isbnDigits(data.isbn) : '', title: data.title || 'Book title', author: data.author || '' };
+  const inForm = screen === 'form';
+  return (
+    <dialog className="seller-dialog" ref={modal} aria-labelledby="sell-modal-title"
+      onCancel={e => { e.preventDefault(); close(); }}>
+      <div className="seller-shell" inert={auth || terms}>
+        <header>
+          <h2 id="sell-modal-title">{inForm ? 'List a Book' : screen === 'mine' ? 'My Listings' : 'Your listing'}</h2>
+          {inForm && !dirty && currentUser && <button disabled={!!busy} onClick={() => showListings()}>My Listings</button>}
+          <button disabled={busy === 'Uploading and publishing...'} aria-label="Close seller form" onClick={close}><X size={21} /></button>
+        </header>
+        {inForm && <nav aria-label="Listing progress">
+          {steps.map((name, i) => <button key={name} aria-current={step === i ? 'step' : undefined}
+            disabled={i > furthest || !!busy} aria-label={name} onClick={() => jump(i)}>
+            <b>{i < step ? <Check size={14} /> : i+1}</b><span>{name}</span>
+          </button>)}
+          <i style={{ transform: 'scaleX(' + (step + 1) / 5 + ')' }} />
+        </nav>}
+        <div className="seller-body" ref={body} tabIndex={-1}>
+          {inForm ? <form id="listing-form" onSubmit={submit}>
+            <fieldset disabled={!!busy} key={step} className="seller-step">
+              <small>Step {step+1} of 5</small>
+              <h3>{steps[step]}</h3>
+              {step === 0 && <>
+                <div className="isbn-line">
+                  {field('isbn','ISBN (optional)', { maxLength: 24, placeholder: 'ISBN-10 or ISBN-13' })}
+                  <button type="button" onClick={lookupISBN}>Look up ISBN</button>
+                </div>
+                <p role="status">{lookup || 'Look up an edition or enter the details below.'}</p>
+                <div className="seller-book">
+                  <div className="seller-cover"><BookCover book={cover} /><small>Reference cover</small></div>
+                  <div className="seller-fields">
+                    {field('title','Title',{maxLength:200})}
+                    {field('author','Author',{maxLength:200})}
+                    {field('publisher','Publisher (optional)',{maxLength:200})}
+                    {field('pages','Pages (optional)',{inputMode:'numeric',maxLength:5})}
+                    {field('genre','Genre',{},genres.map(g => [g.slug,g.name]))}
+                    {field('format','Format',{},formats.map(f => [f,f]))}
+                  </div>
+                </div>
+                {field('description','Description (optional)',{ rows:2,maxLength:2000 })}
+              </>}
+              {step === 1 && <>
+                {Object.entries(conditions).map(([value,[name,hint]]) => <label className="condition-choice" key={value}>
+                  <input type="radio" name="condition" checked={data.condition === value} onChange={() => change({condition:value})} />
+                  <span>{name}<small>{hint}</small></span>
+                </label>)}
+                {field('notes','Condition notes (optional)',{rows:3,maxLength:500,placeholder:'Mention any writing, scuffs or repairs.'})}
+              </>}
+              {step === 2 && <>
+                <p>Show the front, back and any wear. Use your own photos and keep personal details out of frame.</p>
+                <label className="photo-drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); addFiles([...e.dataTransfer.files]); }}>
+                  <ImagePlus /><strong>Choose photos or drop them here</strong>
+                  <small>2 to 6 JPEG, PNG or WebP files, up to 3 MB each</small>
+                  <input aria-label="Choose book photos" type="file" multiple accept={photoTypes.join(',')}
+                    onChange={e => { addFiles([...e.target.files]); e.target.value = ''; }} />
+                </label>
+                <PhotoStrip photos={data.photos} remove={i => change({photos:data.photos.filter((_,j)=>i!==j)})} />
+                <p>Local previews only. Photos are uploaded when you publish.</p>
+              </>}
+              {step === 3 && <>
+                <p>Set the price for your copy. {currentUser?.verifiedSeller ? 'INR 10 to 50,000.' : 'INR 10 to 5,000 for unverified sellers.'}</p>
+                <div className="seller-fields">
+                  {field('price','Selling price (INR)',{inputMode:'decimal',maxLength:12})}
+                  {field('mrp','Original price (INR, optional)',{inputMode:'decimal',maxLength:12})}
+                </div>
+              </>}
+              {step === 4 && <>
+                <div className="seller-book">
+                  <div className="seller-cover"><BookCover book={cover} /><small>Reference cover</small></div>
+                  <div><h3>{data.title}</h3><p>{data.author}</p>
+                    <p>{[data.publisher, genres.find(g=>g.slug===data.genre)?.name, data.format, data.isbn, data.pages && data.pages+' pages'].filter(Boolean).join(' / ')}</p>
+                    <p>{data.description}</p>
+                    <strong>{money.format(+data.price)}</strong>{data.mrp && <p>Original price {money.format(+data.mrp)}</p>}
+                    <p>{conditions[data.condition]?.[0]} {data.notes}</p>
+                  </div>
+                </div>
+                <h4>Photos of your copy</h4><PhotoStrip photos={data.photos} />
+                <p>Select a step above to edit it before publication.</p>
+                {!currentUser ? <p>Sign in to publish. Your draft stays open.</p> : !currentUser.sellerReady &&
+                  <SellerProfile profile={profile} setProfile={setProfile} onTerms={() => setTerms(true)} />}
+              </>}
+            </fieldset>
+          </form> : <>
+            {screen === 'success' && <div className="seller-success" role="status">
+              <CircleCheck size={42} /><h3>Your book is listed.</h3><p>{listing.book.title}</p>
+              <small>Listing ID {listing.id}</small>
+              <button className="seller-primary" onClick={() => showListings(listing.id)}>View Listing</button>
+            </div>}
+            {screen === 'mine' && (mine.length ? mine.map(row =>
+              <button className="listing-row" key={row.id} onClick={() => showListings(row.id)}>
+                <span>{row.book.title}<small>{row.status}</small></span>{money.format(row.pricePaise/100)} <ArrowRight size={16} />
+              </button>) : <p>No listings yet.</p>)}
+            {screen === 'listing' && <>
+              <small>{listing.status} / {listing.id}</small><h3>{listing.book.title}</h3>
+              <p>{listing.book.authors}</p><strong>{money.format(listing.pricePaise/100)}</strong>
+              <p>{conditions[listing.condition]?.[0]} {listing.conditionNotes}</p>
+              <PhotoStrip photos={listing.photos} />
+            </>}
+          </>}
+        </div>
+        {error && <div role="alert">{error}</div>}
+        <footer>
+          {inForm ? <>
+            <button disabled={!!busy} onClick={() => step ? jump(step-1) : close()}>{step ? 'Back' : 'Cancel'}</button>
+            <button className="seller-primary" form="listing-form" type="submit" disabled={!!busy}>
+              {busy || (step < 4 ? 'Next' : currentUser ? 'Publish listing' : 'Sign in to publish')} <ArrowRight size={17} />
+            </button>
+          </> : <>
+            {screen !== 'mine' && <button disabled={!!busy} onClick={() => showListings()}>My Listings</button>}
+            <button className="seller-primary" disabled={!!busy} onClick={another}>List Another Book</button>
+          </>}
+        </footer>
+      </div>
+      {auth && <AuthModal isOpen onClose={() => setAuth(false)} onLoginSuccess={onUser} />}
+      {terms && <TermsModal isOpen onClose={() => setTerms(false)} />}
+    </dialog>
   );
+}
+
+function SellerProfile({ profile, setProfile, onTerms }) {
+  const bind = key => ({ value: profile[key] || '', onChange: e => setProfile({ ...profile, [key]: e.target.value }), required: true });
+  return <div className="seller-profile">
+    <h4>First listing: pickup details</h4>
+    <p>These details are saved privately to your seller profile.</p>
+    <div className="seller-fields">
+      <label>Display name<input {...bind('displayName')} minLength={3} maxLength={50} /></label>
+      <label>Mobile number<input {...bind('phone')} type="tel" pattern="[6-9][0-9]{9}" placeholder="10 digits" /></label>
+      <label>Street address<input {...bind('streetAddress')} minLength={5} maxLength={200} /></label>
+      <label>City<input {...bind('city')} minLength={2} maxLength={80} /></label>
+      <label>State<select {...bind('state')}><option value="">Select</option>{INDIAN_STATES.map(s => <option key={s}>{s}</option>)}</select></label>
+      <label>PIN code<input {...bind('pinCode')} inputMode="numeric" pattern="[1-9][0-9]{5}" /></label>
+    </div>
+    <button type="button" onClick={onTerms}>Read seller terms</button>
+    <label><input required type="checkbox" checked={!!profile.agreedToAgreement}
+      onChange={e => setProfile({...profile,agreedToAgreement:e.target.checked})} /> I agree to the seller terms.</label>
+  </div>;
 }

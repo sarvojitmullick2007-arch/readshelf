@@ -15,7 +15,7 @@ export default function ProductDemonstration({ books = [], onOpenBook, onAddToCa
 
   // Real calculation based on inputs
   const evaluation = useMemo(() => {
-    if (!activeBook) return { estimatedValue: 0, discountPercent: 0, score: 90 };
+    if (!activeBook) return { estimatedValue: 0, score: 90 };
 
     let conditionMultiplier = 0.50; // base on original price
     if (selectedCondition === 'Brand New') conditionMultiplier = 0.85;
@@ -29,11 +29,9 @@ export default function ProductDemonstration({ books = [], onOpenBook, onAddToCa
 
     const baseVal = activeBook.originalPrice * conditionMultiplier * jacketAdjustment * markingAdjustment * sellerTrustBonus;
     const finalVal = Math.min(activeBook.originalPrice * 0.95, Math.max(activeBook.originalPrice * 0.25, baseVal));
-    const discount = Math.round(((activeBook.originalPrice - finalVal) / activeBook.originalPrice) * 100);
 
     return {
       estimatedValue: finalVal,
-      discountPercent: discount,
       qualityScore: Math.round(conditionMultiplier * 100 * (hasMarkings ? 0.85 : 1.0)),
       carbonSavedKg: ((activeBook.pages || 300) * 0.0075).toFixed(1)
     };
@@ -167,13 +165,7 @@ export default function ProductDemonstration({ books = [], onOpenBook, onAddToCa
                   <span className="font-display text-3xl font-extrabold text-[#1c1917] dark:text-[#f4f2ed]">
                     {formatPrice(evaluation.estimatedValue)}
                   </span>
-                  <span className="ml-2 text-xs text-stone-500 line-through">
-                    {formatPrice(activeBook.originalPrice)}
-                  </span>
                 </div>
-                <span className="px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 rounded">
-                  {evaluation.discountPercent}% Savings
-                </span>
               </div>
             </div>
 

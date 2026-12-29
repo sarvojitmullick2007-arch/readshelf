@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { siteConfig } from "@/config/site";
-import { INDIAN_STATES } from "@/types";
+import { siteConfig } from "../../config/site.ts";
+import { INDIAN_STATES } from "../../types/index.ts";
 
 export const indianPinCodeRegex = /^[1-9][0-9]{5}$/;
 export const indianPhoneRegex = /^[6-9]\d{9}$/;
@@ -44,11 +44,11 @@ export type CreateListingInput = z.infer<typeof createListingSchema>;
 
 // Seller Onboarding Schema
 export const sellerOnboardingSchema = z.object({
-  displayName: z.string().min(3, "Display name must be at least 3 characters").max(50),
+  displayName: z.string().trim().min(3, "Display name must be at least 3 characters").max(50),
   bio: z.string().max(500).optional(),
   phone: z.string().regex(indianPhoneRegex, "Enter a valid 10-digit Indian mobile number"),
-  streetAddress: z.string().min(5, "Enter complete pickup street address"),
-  city: z.string().min(2, "Enter pickup city"),
+  streetAddress: z.string().trim().min(5, "Enter complete pickup street address").max(200),
+  city: z.string().trim().min(2, "Enter pickup city").max(80),
   state: z.enum(INDIAN_STATES),
   pinCode: z.string().regex(indianPinCodeRegex, "Enter valid 6-digit PIN code"),
   agreedToAgreement: z.literal(true, {

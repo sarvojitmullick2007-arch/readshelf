@@ -174,6 +174,11 @@ model Book {
   categoryId    String
   category      Category  @relation(fields: [categoryId], references: [id])
   coverImage    String?   // Canonical cover image URL or typographic SVG tag
+  edition       String?   // e.g. "Indian Paperback Edition", "Collector's Edition"
+  referencePricePaise Int?  // Ecommerce reference price in paise (not seller's listing price)
+  originalMrpPaise Int?     // Original printed MRP in paise for this edition (book-level, not seller-specific)
+  priceSource   String?   // Source of reference price, e.g. "Open Library", "Publisher", "Amazon India"
+  priceCheckedAt DateTime?  // When the reference price was last verified
   offerCount    Int       @default(0)
   minPricePaise Int       @default(0)
   createdAt     DateTime  @default(now())

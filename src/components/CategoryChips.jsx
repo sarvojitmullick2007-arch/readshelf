@@ -1,57 +1,57 @@
 import React from 'react';
-import { CATEGORIES } from '../data/initialBooks';
 
 export default function CategoryChips({ 
+  categories = [], 
   selectedGenre, 
   onSelectGenre, 
   books = []
 }) {
-  const getGenreCount = (genreId) => {
-    if (genreId === 'all') return books.length;
-    return books.filter(b => b.genre.toLowerCase() === genreId.toLowerCase()).length;
+  const getGenreCount = (genreSlug) => {
+    if (genreSlug === 'all') return books.length;
+    return books.filter(b => b.categorySlug?.toLowerCase() === genreSlug.toLowerCase()).length;
   };
 
   return (
-    <section id="categories" className="py-6 bg-[#f5f2eb] dark:bg-[#15181d] border-b border-[#ded7c8] dark:border-[#2c333d]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="categories" className="section border-b border-[var(--rs-border-width)] border-[var(--rs-color-border)] bg-[var(--rs-color-surface-soft)]">
+      <div className="max-w-[1152px] mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold font-display text-[#1c1917] dark:text-[#f4f2ed]">
-              Genre Index
+            <h2 className="text-[var(--rs-text-xl)] font-display font-bold text-[var(--rs-color-text)]">
+              Category Index
             </h2>
-            <p className="text-xs text-stone-500">
+            <p className="text-[var(--rs-text-xs)] text-[var(--rs-color-text-muted)]">
               Filter available inventory by editorial category
             </p>
           </div>
-          <span className="text-xs font-semibold text-[#b45309] bg-[#ede8dd] dark:bg-[#1f242c] px-2.5 py-1 rounded border border-[#ded7c8] dark:border-[#2c333d] w-fit">
+          <span className="text-[var(--rs-text-xs)] font-semibold px-3 py-1 rounded border border-[var(--rs-color-border)] bg-[var(--rs-color-surface)] text-[var(--rs-color-accent)] w-fit">
             {books.length} Listings Available
           </span>
         </div>
 
         {/* Scrollable button pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          {CATEGORIES.map((cat) => {
-            const isSelected = (selectedGenre === 'all' && cat.id === 'all') || 
-                               (selectedGenre.toLowerCase() === cat.id.toLowerCase());
-            const count = getGenreCount(cat.id);
+          {categories.map((cat) => {
+            const isSelected = (selectedGenre === 'all' && cat.slug === 'all') || 
+                               (selectedGenre.toLowerCase() === cat.slug.toLowerCase());
+            const count = getGenreCount(cat.slug);
 
             return (
               <button
-                key={cat.id}
+                key={cat.slug}
                 type="button"
-                onClick={() => onSelectGenre(cat.id)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded text-xs font-semibold shrink-0 select-none border ${
+                onClick={() => onSelectGenre(cat.slug)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg shrink-0 select-none border border-[var(--rs-color-border)] ${
                   isSelected
-                    ? 'bg-[#b45309] text-[#faf8f5] border-[#b45309]'
-                    : 'bg-[#faf8f5] dark:bg-[#181b20] text-stone-700 dark:text-stone-300 border-[#ded7c8] dark:border-[#2c333d] hover:border-stone-400'
+                    ? 'bg-[var(--rs-color-accent)] text-white border-[var(--rs-color-accent)]'
+                    : 'bg-[var(--rs-color-surface)] text-[var(--rs-color-text-soft)] hover:text-[var(--rs-color-text)] hover:border-[var(--rs-color-accent)]'
                 }`}
               >
-                <span>{cat.name}</span>
-                <span className={`text-[10px] px-1 py-0.2 rounded font-mono ${
+                <span className="text-[var(--rs-text-xs)] font-semibold">{cat.name}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
                   isSelected 
-                    ? 'bg-[#92400e] text-[#fef3c7]' 
-                    : 'bg-[#ede8dd] dark:bg-[#20252c] text-stone-600 dark:text-stone-400'
+                    ? 'bg-[var(--rs-color-bg-inverse)] text-[var(--rs-color-accent)]' 
+                    : 'bg-[var(--rs-color-surface-soft)] text-[var(--rs-color-text-muted)] border border-[var(--rs-color-border)]'
                 }`}>
                   {count}
                 </span>

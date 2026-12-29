@@ -1,0 +1,127 @@
+.book-page {
+  max-width: var(--rs-max-width);
+  margin: auto;
+  padding: clamp(2rem, 5vw, 4.5rem) clamp(1rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
+  --rule: 1px solid var(--rs-color-border);
+}
+.detail-main, .book-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+}
+.detail-art {
+  background: var(--rs-color-surface-soft);
+  border-radius: var(--rs-border-radius-lg);
+}
+.detail-art > button {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: clamp(25rem, 46vw, 35rem);
+  padding: 11%;
+  cursor: zoom-in;
+}
+.detail-art > button > svg { position: absolute; right: 1rem; bottom: 1rem; }
+.detail-art img { filter: drop-shadow(-2px 4px 3px #211e1b38) drop-shadow(-9px 16px 15px #211e1b36); }
+.detail-art dialog {
+  margin: auto;
+  background: transparent;
+  border: none;
+  width: min(90vw, 55rem);
+  height: 88dvh;
+  overflow: visible;
+  cursor: zoom-out;
+}
+.detail-art dialog::backdrop { background: #191816ed; }
+.detail-art dialog button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--rs-color-bg);
+  color: var(--rs-color-text);
+  border-radius: 50%;
+}
+body:has(.detail-art dialog[open]) { overflow: hidden; }
+.product-copy { display: grid; gap: clamp(1.4rem, 3vw, 2.25rem); }
+.product-copy nav, .product-actions, .product-actions button {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  flex-wrap: wrap;
+}
+.product-copy nav { color: var(--rs-color-text-soft); }
+.product-copy nav button { font-size: .85rem; min-height: 36px; }
+.product-copy nav button:hover { text-decoration: underline; }
+.product-copy nav svg { width: 14px; }
+.detail-label {
+  font: 650 .75rem var(--rs-font-sans);
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  color: var(--rs-color-primary);
+}
+.product-copy h1 {
+  font: 500 clamp(2.4rem, 4.6vw, 4rem)/1.06 var(--rs-font-serif);
+  letter-spacing: -.045em;
+  margin: .65rem 0;
+  text-wrap: balance;
+  outline: none;
+}
+.product-copy p { color: var(--rs-color-text-soft); margin: .4rem 0 0; }
+.product-copy .byline { font-size: var(--rs-type-lead); }
+.offer { border-top: var(--rule); padding-top: 1.5rem; }
+.offer strong { font: 550 1.6rem/1.15 var(--rs-font-serif); }
+.offer p { font-size: .925rem; }
+.product-actions button {
+  min-height: 48px;
+  justify-content: center;
+  padding: .75rem 1.15rem;
+  border: var(--rule);
+  border-radius: var(--rs-border-radius);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.product-actions button:first-child:enabled { background: var(--rs-color-primary); color: var(--rs-on-primary); }
+.product-actions button:disabled { cursor: not-allowed; background: var(--rs-color-surface-soft); }
+.product-actions button:enabled:hover, .product-actions [aria-pressed=true] { color: var(--rs-color-primary); border-color: currentColor; }
+.book-facts, .related-shelf {
+  margin-top: clamp(2.5rem, 6vw, 5rem);
+  border-top: var(--rule);
+  padding-top: clamp(2rem, 4vw, 3.5rem);
+  align-items: start;
+}
+.book-facts { grid-template-columns: 6fr 5fr; }
+.book-facts > :only-child { grid-column: 1 / -1; max-width: 44rem; }
+.book-page h2 { font: 500 clamp(1.75rem, 3vw, 2.35rem)/1.15 var(--rs-font-serif); letter-spacing: -.035em; margin-bottom: 1.4rem; }
+.book-facts p { white-space: pre-line; line-height: 1.85; }
+.book-facts dl > div { display: grid; grid-template-columns: 36% 1fr; gap: .5rem; border-bottom: var(--rule); padding: .65rem 0; font-size: .9rem; }
+.book-facts dt { color: var(--rs-color-text-soft); }
+.related-shelf .book-tile .edition { margin-top: 0; height: 90%; }
+.related-shelf .book-tile [aria-pressed] { opacity: 1; }
+@media(max-width: 47.99rem) {
+  .detail-main, .book-facts { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
+  .detail-art > button { height: min(42dvh, 24rem); padding: 1.75rem; }
+  .product-actions button { flex: auto; }
+  .related-shelf .book-tile > :last-child > :last-child { flex-wrap: wrap; }
+}
+@media(prefers-reduced-motion: no-preference) {
+  .detail-art, .product-copy > *, .book-facts.in-view { animation: arrive .48s var(--rs-ease) backwards; }
+  .product-copy > :nth-child(2) { animation-delay: .08s; }
+  .product-copy > :nth-child(3) { animation-delay: .14s; }
+  .product-copy > :nth-child(4) { animation-delay: .2s; }
+  .detail-art dialog[open] { animation: scale-art .3s var(--rs-ease), arrive .24s var(--rs-ease); }
+  .product-actions [aria-pressed=true] svg { animation: bounce .4s ease; }
+  @media(hover:hover) and (pointer:fine) {
+    .detail-art > button .edition {
+      transform: perspective(950px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
+      transition: transform .24s ease-out;
+    }
+  }
+}
+@media(prefers-reduced-motion: reduce) { .book-page * { transition: none; } }

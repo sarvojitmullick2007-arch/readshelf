@@ -1,0 +1,255 @@
+:root {
+  --rs-ease: cubic-bezier(.2, .7, .2, 1);
+  --rs-settle: cubic-bezier(.19, .82, .25, 1.08);
+}
+.hero-copy h1 > span { display: block; }
+.hero-volume img { background: inherit; }
+.hero-shelf::before {
+  content: "";
+  position: absolute;
+  inset: -8% -5%;
+  background: radial-gradient(ellipse, var(--rs-color-primary), transparent 69%);
+  opacity: .1;
+  pointer-events: none;
+}
+
+/* Navigation panels stay in the DOM during exit but are immediately inert. */
+.shop-search { position: relative; }
+.search-matches {
+  position: absolute;
+  top: calc(100% + .5rem);
+  left: 0;
+  width: 100%;
+  max-height: 50dvh;
+  overflow: auto;
+  padding: .5rem;
+  border-radius: var(--rs-border-radius-lg);
+  background: var(--rs-color-surface);
+  border: 1px solid var(--rs-color-border);
+  box-shadow: 0 14px 28px #211e1b1a;
+}
+.shop-search .search-matches button {
+  display: grid;
+  gap: .15rem;
+  width: 100%;
+  justify-content: stretch;
+  text-align: left;
+  padding: .6rem;
+  color: var(--rs-color-text);
+  border-radius: var(--rs-border-radius);
+}
+.search-matches button:hover, .search-matches button:focus-visible { background: var(--rs-color-surface-soft); }
+.search-matches :is(strong, span) { overflow: hidden; text-overflow: ellipsis; }
+.search-matches span { font-size: .75rem; color: var(--rs-color-text-muted); }
+#shop-menu, .search-matches { z-index: 2; transform-origin: top; }
+:is(#shop-menu, .search-matches)[aria-hidden=true] { opacity: 0; visibility: hidden; pointer-events: none; }
+.shop-browse > button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--rs-color-primary);
+  transform: scaleX(0);
+}
+.shop-browse > button[aria-expanded=true]::after { transform: scaleX(1); }
+.shop-header.is-compact { box-shadow: 0 4px 16px #211e1b0d; }
+.shop-toast { max-width: min(24rem, calc(100% - 2.5rem)); }
+
+/* The image never sets the frame's dimensions. Keep room for the lift. */
+.edition {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  container-type: size;
+}
+.edition img, .edition-type { position: absolute; }
+.edition img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+.edition img.is-loaded { opacity: 1; }
+.edition-type {
+  display: grid;
+  align-content: space-evenly;
+  text-align: center;
+  width: min(100cqw, 66cqh);
+  aspect-ratio: 2 / 3;
+  padding: 7%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--rs-color-text);
+  background: var(--rs-color-bg);
+  border-left: 3px double var(--rs-color-primary);
+  box-shadow: 1px 3px 6px #211e1b22;
+}
+.edition-type strong {
+  font: 600 min(12cqw, 7.5cqh)/1.1 var(--rs-font-serif);
+  text-wrap: balance;
+}
+.edition-type small { color: var(--rs-color-primary); font-size: min(9cqw, 5cqh); }
+.book-tile .edition { width: 94%; height: calc(100% - 56px); margin-top: 34px; }
+.book-tile [aria-pressed=false] { background: var(--rs-color-surface); }
+.book-tile h3 { min-height: 2.75em; }
+.book-card { min-width: 0; }
+.book-card [aria-pressed] { min-width: 32px; min-height: 32px; display: grid; place-items: center; }
+.book-card:focus-within h3 { color: var(--rs-color-primary); }
+.cart-flight {
+  position: fixed;
+  width: 44px;
+  height: 64px;
+  object-fit: contain;
+  z-index: 60;
+  pointer-events: none;
+}
+.book-loading > div > :first-child { display: grid; place-items: center; }
+.book-loading > div > :first-child::before {
+  content: "";
+  width: min(80%, 8.5rem);
+  aspect-ratio: 2 / 3;
+  border-radius: 2px 5px 5px 2px;
+  border-left: 4px double var(--rs-color-border);
+  box-shadow: 2px 4px 5px #211e1b16;
+  background: var(--rs-color-bg);
+}
+@media (max-width: 32rem) {
+  .book-tile > :last-child > :last-child { flex-wrap: wrap; }
+  .book-tile > :last-child > :last-child button { min-height: 36px; }
+  .catalog-controls select { max-width: 55vw; }
+}
+
+/* Native pickers retain the platform's keyboard and touch behaviour. */
+@supports (appearance: base-select) {
+  @media (pointer: fine) {
+    .catalog-controls select, .catalog-controls select::picker(select) { appearance: base-select; }
+    .catalog-controls select::picker(select) {
+      background: var(--rs-color-surface);
+      color: var(--rs-color-text);
+      border: 1px solid var(--rs-color-border);
+      border-radius: var(--rs-border-radius);
+      padding: .35rem;
+      font-size: .875rem;
+    }
+    .catalog-controls option { padding: .45rem; }
+    .catalog-controls option:is(:hover, :checked) { background: var(--rs-color-surface-soft); }
+  }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translate3d(var(--from-x, 0), var(--from-y, 16px), 0) rotate(var(--from-angle, 0deg)); }
+}
+@keyframes lighting {
+  from { transform: translateX(-18%); opacity: 0; }
+  60% { opacity: .18; }
+}
+@keyframes scale-art { from { scale: .94; } }
+@keyframes bounce {
+  35% { scale: 1.26; rotate: -8deg; }
+  70% { scale: .94; }
+}
+@keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes breathe { 50% { opacity: .45; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy h1 span, .hero-copy p, .hero-actions { animation: arrive .64s var(--rs-ease) backwards; }
+  .hero-copy h1 span:nth-child(2) { animation-delay: 95ms; }
+  .hero-copy h1 span:nth-child(3) { animation-delay: 190ms; }
+  .hero-copy p { animation-delay: 310ms; }
+  .hero-actions { animation-delay: 415ms; }
+  .hero-shelf::before { animation: lighting 1.5s ease-out; }
+  .hero-volume { animation: arrive .91s var(--rs-settle) backwards; }
+  .hero-volume:first-child { --from-x: -24%; --from-angle: -12deg; animation-delay: .1s; }
+  .hero-volume:last-child { --from-x: 24%; --from-y: -8%; --from-angle: 14deg; animation-delay: .18s; }
+  .hero-volume:nth-child(2) { --from-y: 20%; --from-angle: 8deg; animation-delay: .33s; }
+  .hero-volume img { transition: opacity .2s; }
+  .shop-header { transition: box-shadow .24s; }
+  #shop-menu, .search-matches {
+    transition: opacity .16s, transform .2s var(--rs-ease), visibility .2s;
+  }
+  :is(#shop-menu, .search-matches)[aria-hidden=true] { transform: translateY(-6px) scale(.98); }
+  .shop-browse > button::after { transition: transform .2s var(--rs-ease); }
+  .shop-browse .shop-desktop svg { transition: rotate .2s; }
+  [aria-expanded=true] .shop-desktop svg { rotate: 180deg; }
+  @media (max-width: 58rem) {
+    #shop-menu { transform-origin: top right; }
+    #shop-menu[aria-hidden=true] { transform: translateX(10px) scale(.98); }
+  }
+  @supports (animation-timeline: scroll()) {
+    .shop-header::after {
+      content: "";
+      position: absolute;
+      height: 2px;
+      inset: auto 0 -1px;
+      background: var(--rs-color-primary);
+      transform-origin: left;
+      animation: progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+  main button, .shop-bar button { transition-property: color, background-color, border-color, transform, scale; }
+  main button:active, .shop-bar button:active { scale: .97; }
+  .hero-actions svg, main button > span + svg:last-child { transition: translate .22s var(--rs-ease); }
+  .hero-actions button:is(:hover, :focus-visible) svg,
+  main button:is(:hover, :focus-visible) > span + svg:last-child { translate: 3px; }
+  .shop-tools span, :is(.book-card, .detail-copy) [aria-pressed=true] svg { animation: bounce .42s ease-out; }
+  [aria-labelledby="cart-drawer-title"] > div, [aria-labelledby="wishlist-drawer-title"] > div {
+    --from-x: 2rem;
+    --from-y: 0px;
+    animation: arrive .25s var(--rs-ease);
+  }
+  .shop-toast, .detail-section { animation: arrive .24s var(--rs-ease); }
+  .book-loading > div > :first-child::before { animation: breathe 1.5s ease 3; }
+  .edition img { transition: opacity .22s; }
+  .book-card h3 { transition: color .2s; }
+  .in-view:is(h2, .book-card), #about.in-view p { animation: arrive .42s var(--rs-ease) backwards; }
+  #about.in-view p { --from-y: 22px; animation-delay: .09s; }
+  .book-card.in-view:nth-child(even) { animation-delay: 45ms; }
+  @media (min-width: 64rem) {
+    .book-tile.in-view:nth-child(4n+3) { animation-delay: 90ms; }
+    .book-tile.in-view:nth-child(4n) { animation-delay: 135ms; }
+  }
+  [data-genre] .book-card.in-view .edition { animation: scale-art .65s var(--rs-ease); }
+  [aria-labelledby="modal-book-title"] > div,
+  [aria-labelledby="sell-modal-title"] > div { animation: arrive .26s var(--rs-ease); }
+  [aria-labelledby="modal-book-title"] .edition { animation: scale-art .44s var(--rs-settle); }
+  .detail-copy > *, [aria-labelledby="sell-modal-title"] form { animation: arrive .38s var(--rs-ease) .08s backwards; }
+  .detail-copy > :nth-child(n+2) { animation-delay: .14s; }
+  .catalog-controls select::picker(select) {
+    transition: opacity .16s, transform .2s, display .2s allow-discrete, overlay .2s allow-discrete;
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  .catalog-controls select:open::picker(select) { opacity: 1; transform: none; }
+  @starting-style {
+    .catalog-controls select:open::picker(select) { opacity: 0; transform: translateY(-5px); }
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .book-card:hover h3 { color: var(--rs-color-primary); }
+  .book-tile [aria-pressed=false] { opacity: .82; }
+  .book-tile:is(:hover, :focus-within) [aria-pressed] { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-shelf:hover, .book-card:hover .edition {
+      transform: perspective(950px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    }
+    .hero-shelf, .book-card .edition {
+      transition: transform .24s ease-out, translate .28s var(--rs-ease);
+    }
+    .hero-shelf::before { translate: var(--light-x, 0px); transition: translate .35s; }
+    .hero-volume {
+      transition: translate .3s, box-shadow .3s;
+      box-shadow: -1px 2px #bdb5a0, -3px 5px #e5dfd2, -4px 7px #49392c,
+        -6px 10px 10px #22150b33, calc(-12px - var(--light-x, 0px)) 24px 34px #22150b40;
+    }
+    .book-card { transition: box-shadow .25s, border-color .2s; }
+    .book-card:hover { box-shadow: 0 9px 24px #211e1b16; }
+    .book-tile:hover .edition { translate: 0 -5px; }
+    .book-tile [aria-pressed] { transition: opacity .2s, translate .2s, color .2s; }
+    .book-tile:is(:hover, :focus-within) [aria-pressed] { translate: 0 -2px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-header *, .book-hero *, .book-card *, .catalog-controls *, .book-card { transition: none; }
+}

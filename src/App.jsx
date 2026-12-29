@@ -1,28 +1,28 @@
-import React, { useState, useEffect, useMemo, useTransition } from 'react';
+import { revealOnce } from './lib/motion';
+import './styles/motion.css';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import CategoryChips from './components/CategoryChips';
-import BookFilterBar from './components/BookFilterBar';
-import BookGrid from './components/BookGrid';
-import ProductDemonstration from './components/ProductDemonstration';
-import BookDetailsModal from './components/BookDetailsModal';
+import Catalogue from './components/Catalogue';
+import { defaults } from './lib/catalogue';
+import BookDetails from './components/BookDetails';
+import useBookRoute from './lib/useBookRoute';
 import SellBookModal from './components/SellBookModal';
 import CartDrawer from './components/CartDrawer';
 import CheckoutModal from './components/CheckoutModal';
+import OrdersModal from './components/OrdersModal';
 import WishlistDrawer from './components/WishlistDrawer';
 import AuthModal from './components/AuthModal';
 import TermsModal from './components/TermsModal';
 import PrivacyModal from './components/PrivacyModal';
-import HowItWorks from './components/HowItWorks';
-import SellBannerCTA from './components/SellBannerCTA';
 import Footer from './components/Footer';
 import Toast from './components/Toast';
-import { INITIAL_BOOKS } from './data/initialBooks';
+import { api } from './lib/api';
+import Discovery from './components/Discovery';
 
 export default function App() {
-  const [, startTransition] = useTransition();
 
-  // Theme state
+  // Dark Mode Theme State
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem('readshelf-theme');
     if (saved) return saved === 'dark';
@@ -39,27 +39,11 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // Books data state
-  const [books, setBooks] = useState(() => {
-    const saved = localStorage.getItem('readshelf-books');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        return parsed.map(b => {
-          const init = INITIAL_BOOKS.find(ib => ib.id === b.id);
-          return init ? { ...init, ...b, coverImage: init.coverImage || b.coverImage } : b;
-        });
-      } catch {
-        return INITIAL_BOOKS;
-      }
-    }
-    return INITIAL_BOOKS;
-  });
-
-  // Save books to localStorage when altered
-  useEffect(() => {
-    localStorage.setItem('readshelf-books', JSON.stringify(books));
-  }, [books]);
+  // Books data state - fetched from Express/Neon API with fallback to initial catalog
+  const [books, setBooks] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [totalBooks, setTotalBooks] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Cart state
   const [cartItems, setCartItems] = useState(() => {
@@ -95,174 +79,88 @@ export default function App() {
     localStorage.setItem('readshelf-wishlist', JSON.stringify(wishlistItems));
   }, [wishlistItems]);
 
-  // User state
-  const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('readshelf-user');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  });
+  // User auth state
+  const [currentUser, setCurrentUser] = useState(null);
+  useEffect(() => {
+    let active = true;
+    api.session().then(user => {
+      if (active) setCurrentUser(previous => previous ?? user);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Modals & Drawers state
-  const [selectedBook, setSelectedBook] = useState(null);
+  const { filters, updateCatalogue, slug, openBook, scrollToSection } = useBookRoute();
   const [isSellModalOpen, setIsSellModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState('login');
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [checkoutData, setCheckoutData] = useState(null);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState('login');
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const [checkoutData, setCheckoutData] = useState(null);
 
   // Toast state
   const [toast, setToast] = useState(null);
 
-  const showToast = (message, type = 'info') => {
+  const showToast = useCallback((message, type = 'info') => {
     setToast({ message, type, id: Date.now() });
-    setTimeout(() => {
-      setToast(prev => (prev?.message === message ? null : prev));
-    }, 3500);
-  };
+  }, []);
 
-  // Search & Filter state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedGenre, setSelectedGenre] = useState('all');
-  const [selectedCondition, setSelectedCondition] = useState('all');
-  const [priceRange, setPriceRange] = useState('all');
-  const [sortBy, setSortBy] = useState('featured');
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [viewMode, setViewMode] = useState('grid');
-  const [isCatalogLoading, setIsCatalogLoading] = useState(false);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
-  // Check if any filter is active
-  const isFiltered = Boolean(
-    searchQuery.trim() !== '' ||
-    selectedGenre !== 'all' ||
-    selectedCondition !== 'all' ||
-    priceRange !== 'all' ||
-    verifiedOnly ||
-    sortBy !== 'featured'
-  );
+  // Ignore stale responses if the storefront is unmounted during loading.
+  useEffect(() => {
+    let active = true;
+    api.getBooks({ page: 1, limit: 100 })
+      .then(async response => {
+        const records = [...response.books];
+        for (let page = 2; active && page <= response.totalPages; page++) {
+          const batch = await api.getBooks({ page, limit: 100 });
+          records.push(...batch.books);
+        }
+        if (!active) return;
+        setBooks(records);
+        setTotalBooks(response.total);
+      })
+      .catch(err => {
+        if (!active) return;
+        console.error('Failed to load books:', err);
+        showToast('Books could not load. Please refresh to try again.', 'error');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => { active = false; };
+  }, [showToast]);
 
-  const handleResetFilters = () => {
-    setSearchQuery('');
-    setSelectedGenre('all');
-    setSelectedCondition('all');
-    setPriceRange('all');
-    setSortBy('featured');
-    setVerifiedOnly(false);
-    showToast('Filters cleared', 'info');
-  };
+  // Fetch categories from API
+  useEffect(() => {
+    api.getCategories()
+      .then(data => {
+        const allCat = { id: 'all', name: 'All Categories', slug: 'all', icon: '📚', description: null, bookCount: totalBooks };
+        setCategories([allCat, ...data]);
+      })
+      .catch(err => {
+        console.error('Failed to load categories:', err.message);
+        setCategories([{ id: 'all', name: 'All Categories', slug: 'all', icon: '📚', description: null, bookCount: totalBooks }]);
+      });
+  }, [totalBooks]);
 
-  // Trigger slight skeleton animation when changing major criteria
-  const handleSelectGenreWithLoader = (genreId) => {
-    setIsCatalogLoading(true);
-    startTransition(() => {
-      setSelectedGenre(genreId);
-    });
-    setTimeout(() => {
-      setIsCatalogLoading(false);
-    }, 200);
-  };
-
-  // Filtered & Sorted books
-  const filteredBooks = useMemo(() => {
-    let result = [...books];
-
-    // Search query filter
-    if (searchQuery.trim() !== '') {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter(book =>
-        book.title.toLowerCase().includes(q) ||
-        book.author.toLowerCase().includes(q) ||
-        book.genre.toLowerCase().includes(q) ||
-        (book.description && book.description.toLowerCase().includes(q))
-      );
-    }
-
-    // Genre filter
-    if (selectedGenre !== 'all') {
-      result = result.filter(book =>
-        book.genre.toLowerCase() === selectedGenre.toLowerCase()
-      );
-    }
-
-    // Condition filter
-    if (selectedCondition !== 'all') {
-      result = result.filter(book => book.condition === selectedCondition);
-    }
-
-    // Price range filter
-    if (priceRange === 'under-10') {
-      result = result.filter(book => book.price < 967.80);
-    } else if (priceRange === '10-15') {
-      result = result.filter(book => book.price >= 967.80 && book.price <= 1451.70);
-    } else if (priceRange === 'over-15') {
-      result = result.filter(book => book.price > 1451.70);
-    }
-
-    // Verified sellers filter
-    if (verifiedOnly) {
-      result = result.filter(book => book.seller?.verified === true);
-    }
-
-    // Sorting
-    switch (sortBy) {
-      case 'price-low':
-        result.sort((bookA, bookB) => bookA.price - bookB.price);
-        break;
-      case 'price-high':
-        result.sort((bookA, bookB) => bookB.price - bookA.price);
-        break;
-      case 'rating':
-        result.sort((bookA, bookB) => bookB.rating - bookA.rating);
-        break;
-      case 'discount': {
-        result.sort((bookA, bookB) => {
-          const discountA = (bookA.originalPrice - bookA.price) / bookA.originalPrice;
-          const discountB = (bookB.originalPrice - bookB.price) / bookB.originalPrice;
-          return discountB - discountA;
-        });
-        break;
-      }
-      default:
-        // 'featured'
-        result.sort((bookA, bookB) => (bookB.featured ? 1 : 0) - (bookA.featured ? 1 : 0));
-        break;
-    }
-
-    return result;
-  }, [books, searchQuery, selectedGenre, selectedCondition, priceRange, verifiedOnly, sortBy]);
-
-  // Navigation scroll helper
-  const scrollToSection = (sectionId) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  // Cart operations
-  const handleAddToCart = (book) => {
-    setCartItems(prev => {
-      const existing = prev.find(item => item.id === book.id);
-      if (existing) {
-        showToast(`Increased quantity of "${book.title}" in cart`, 'success');
-        return prev.map(item =>
-          item.id === book.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      } else {
-        showToast(`Added "${book.title}" to cart`, 'success');
-        return [...prev, { ...book, quantity: 1 }];
-      }
-    });
-  };
+  // Cart handlers
+  const handleAddToCart = useCallback(book => {
+    const exists = cartItems.some(item => item.id === book.id);
+    setCartItems(prev => exists
+      ? prev.map(item => item.id === book.id ? { ...item, quantity: item.quantity + 1 } : item)
+      : [...prev, { ...book, quantity: 1 }]);
+    showToast(exists ? `Increased quantity of "${book.title}" in cart` : `Added "${book.title}" to cart`, 'success');
+  }, [cartItems, showToast]);
 
   const handleUpdateQuantity = (bookId, newQuantity) => {
     if (newQuantity <= 0) {
@@ -282,50 +180,40 @@ export default function App() {
     }
   };
 
-  // Wishlist operations (Strictly no emojis in copy - Rule 7)
-  const handleToggleWishlist = (book) => {
-    setWishlistItems(prev => {
-      const exists = prev.some(item => item.id === book.id);
-      if (exists) {
-        showToast(`Removed "${book.title}" from saved shelf`, 'info');
-        return prev.filter(item => item.id !== book.id);
-      } else {
-        showToast(`Saved "${book.title}" to your library`, 'success');
-        return [...prev, book];
-      }
-    });
-  };
+  const handleToggleWishlist = useCallback(book => {
+    const saved = wishlistItems.some(item => item.id === book.id);
+    setWishlistItems(prev => saved ? prev.filter(item => item.id !== book.id) : [...prev, book]);
+    if (saved) showToast(`Removed "${book.title}" from saved shelf`);
+    else showToast(`Saved "${book.title}" to your library`, 'success');
+  }, [wishlistItems, showToast]);
 
   const handleMoveWishlistToCart = (book) => {
     handleAddToCart(book);
     setWishlistItems(prev => prev.filter(item => item.id !== book.id));
   };
 
-  // Sell Book creation
-  const handleBookCreated = (newBook) => {
-    setBooks(prev => [newBook, ...prev]);
-    showToast(`"${newBook.title}" listed for sale on ReadShelf`, 'success');
-    scrollToSection('books');
+  const handleBookCreated = async listing => {
+    setCurrentUser(user => user && { ...user, sellerReady: true });
+    try {
+      const book = await api.getBookBySlug(listing.book.slug);
+      setBooks(prev => prev.some(item => item.id === book.id)
+        ? prev.map(item => item.id === book.id ? book : item)
+        : [book, ...prev]);
+      if (!books.some(item => item.id === book.id)) setTotalBooks(total => total + 1);
+    } catch {
+      showToast('Published. Refresh the catalogue to see the latest offer.', 'info');
+    }
   };
 
-  // User Auth
-  const handleLoginSuccess = (user) => {
-    setCurrentUser(user);
-    localStorage.setItem('readshelf-user', JSON.stringify(user));
-    showToast(`Welcome back, ${user.name}`, 'success');
-  };
-
-  const handleLogout = () => {
-    setCurrentUser(null);
-    localStorage.removeItem('readshelf-user');
-    showToast('Signed out successfully', 'info');
-  };
-
-  // Checkout flow
-  const handleProceedToCheckout = (data) => {
-    setCheckoutData(data);
-    setIsCartOpen(false);
-    setIsCheckoutOpen(true);
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+      setCurrentUser(null);
+      localStorage.removeItem('readshelf-user');
+      showToast('Signed out successfully', 'info');
+    } catch {
+      showToast('Could not sign out. Please retry.', 'error');
+    }
   };
 
   const handleInstantBuyNow = (book) => {
@@ -335,10 +223,10 @@ export default function App() {
       : [...cartItems, { ...book, quantity: 1 }];
 
     setCartItems(updatedCart);
-    setSelectedBook(null);
+
 
     const subtotal = updatedCart.reduce((acc, i) => acc + (i.price * i.quantity), 0);
-    const shippingFee = subtotal >= 25 ? 0 : 2.99;
+    const shippingFee = subtotal >= 499 ? 0 : 49;
     const finalTotal = subtotal + shippingFee;
 
     setCheckoutData({
@@ -352,19 +240,20 @@ export default function App() {
     setIsCheckoutOpen(true);
   };
 
-  const handleOrderCompleted = (orderId) => {
-    setCartItems([]);
-    showToast(`Order #${orderId} confirmed`, 'success');
+
+  const browseCollection = (genre, sort = 'featured') => {
+    updateCatalogue({ ...defaults, genre, sort }, { jump: true });
   };
 
   return (
-    <div id="home" className="min-h-screen flex flex-col bg-[#faf8f5] dark:bg-[#121417] text-[#1c1917] dark:text-[#f4f2ed]">
+    <div className="min-h-screen flex flex-col bg-[var(--rs-color-bg)] text-[var(--rs-color-text)]">
       
-      {/* Editorial Navbar */}
+      {/* 1. Header and navigation */}
       <Navbar
+        books={books}
         darkMode={darkMode}
         setDarkMode={setDarkMode}
-        cartCount={cartItems.reduce((acc, item) => acc + item.quantity, 0)}
+        cartCount={cartItems.reduce((acc, item) => acc + (item.quantity || 1), 0)}
         wishlistCount={wishlistItems.length}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenWishlist={() => setIsWishlistOpen(true)}
@@ -376,137 +265,116 @@ export default function App() {
         currentUser={currentUser}
         onLogout={handleLogout}
         onNavigateSection={scrollToSection}
-        onOpenTerms={() => setIsTermsOpen(true)}
-        onOpenPrivacy={() => setIsPrivacyOpen(true)}
+        searchQuery={filters.q}
+        setSearchQuery={q => updateCatalogue({ q }, { replace: !!filters.q })}
+        onSearchSubmit={(q = filters.q) => updateCatalogue({ q }, { jump: true })}
+        categories={categories}
+        selectedCategory={filters.genre}
+        onSelectCategory={genre => updateCatalogue({ genre }, { jump: true })}
       />
 
-      {/* Main Page Body */}
       <main className="flex-1">
+        {slug ? (
+          <BookDetails key={slug} slug={slug} books={books}
+            onNavigate={scrollToSection} onGenre={browseCollection} onOpenBook={openBook}
+            onAddToCart={handleAddToCart} onBuyNow={handleInstantBuyNow}
+            cartItems={cartItems} wishlistItems={wishlistItems}
+            onToggleWishlist={handleToggleWishlist} />
+        ) : <>
         
-        {/* Hero Section */}
-        <Hero
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          onSearchSubmit={() => scrollToSection('books')}
-          onExploreClick={() => scrollToSection('books')}
-          onSellClick={() => setIsSellModalOpen(true)}
-          onBookClick={(book) => setSelectedBook(book)}
-          featuredBooks={books}
-        />
-
-        {/* Category Chips Bar */}
-        <CategoryChips
-          selectedGenre={selectedGenre}
-          onSelectGenre={(genreId) => {
-            handleSelectGenreWithLoader(genreId);
-            scrollToSection('books');
-          }}
-          books={books}
-        />
-
-        {/* Book Marketplace Section */}
-        <section className="py-10 sm:py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#b45309]">
-                Live Community Catalog
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-bold font-display text-[#1c1917] dark:text-[#f4f2ed]">
-                Verified Circulation Bookshelf
-              </h2>
-            </div>
-            <p className="text-xs sm:text-sm text-stone-500">
-              Acquire pre-read volumes directly from certified readers with guaranteed condition disclosure.
-            </p>
-          </div>
-
-          {/* Interactive Filter & View Control Bar */}
-          <BookFilterBar
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            selectedCondition={selectedCondition}
-            setSelectedCondition={setSelectedCondition}
-            priceRange={priceRange}
-            setPriceRange={setPriceRange}
-            sortBy={sortBy}
-            setSortBy={setSortBy}
-            verifiedOnly={verifiedOnly}
-            setVerifiedOnly={setVerifiedOnly}
-            viewMode={viewMode}
-            setViewMode={setViewMode}
-            totalResults={filteredBooks.length}
-            onResetFilters={handleResetFilters}
-            isFiltered={isFiltered}
+        {/* 2. Bookstore Hero Section */}
+        <section id="home">
+          <Hero
+            onExploreClick={() => scrollToSection('catalog')}
+            onSellClick={() => setIsSellModalOpen(true)}
           />
-
-          {/* Book Catalog Grid / List with Skeleton Loader State (Rule 21) */}
-          <BookGrid
-            books={filteredBooks}
-            onOpenBook={(book) => setSelectedBook(book)}
-            onAddToCart={handleAddToCart}
-            cartItems={cartItems}
-            onToggleWishlist={handleToggleWishlist}
-            wishlistItems={wishlistItems}
-            viewMode={viewMode}
-            onResetFilters={handleResetFilters}
-            onOpenSellModal={() => setIsSellModalOpen(true)}
-            isLoading={isCatalogLoading}
-          />
-
         </section>
 
-        {/* Interactive Genuine Product Demonstration Section (Rule 18) */}
-        <div id="grader">
-          <ProductDemonstration
-            books={books}
-            onOpenBook={(book) => setSelectedBook(book)}
-            onAddToCart={handleAddToCart}
-          />
-        </div>
-
-        {/* How Buying & Selling Works Section (Strict Rule 6: No 3 cards in a row) */}
-        <HowItWorks
-          onSellClick={() => setIsSellModalOpen(true)}
-          onBrowseClick={() => scrollToSection('books')}
+        <Discovery
+          categories={categories}
+          books={books}
+          isLoading={isLoading}
+          onBrowse={browseCollection}
+          onSell={() => setIsSellModalOpen(true)}
+          onOpenBook={openBook}
+          onAddToCart={handleAddToCart}
+          onToggleWishlist={handleToggleWishlist}
+          cartItems={cartItems}
+          wishlistItems={wishlistItems}
         />
 
-        {/* Sell Banner Call to Action */}
-        <SellBannerCTA
-          onSellClick={() => setIsSellModalOpen(true)}
-          onBrowseClick={() => scrollToSection('books')}
-        />
+        <Catalogue books={books} categories={categories} isLoading={isLoading}
+          filters={filters} update={updateCatalogue} onOpenBook={openBook}
+          onAddToCart={handleAddToCart} cartItems={cartItems}
+          onToggleWishlist={handleToggleWishlist} wishlistItems={wishlistItems} />
 
+        {/* 9. About, Service & FAQ Sections */}
+        <section ref={revealOnce} id="about" className="py-12 bg-[var(--rs-color-surface)] border-b border-[var(--rs-border-width)] border-[var(--rs-color-border)]">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[color-mix(in_srgb,var(--rs-color-primary)_10%,transparent)] text-[var(--rs-color-primary)] text-[var(--rs-text-xs)] font-bold uppercase tracking-wider">
+              <span>About ReadShelf</span>
+            </div>
+            <h2 ref={revealOnce} className="text-2xl sm:text-3xl font-bold font-display text-[var(--rs-color-text)]">
+              Sustainable, verified reading across India
+            </h2>
+            <p className="text-[var(--rs-text-xs)] sm:text-[var(--rs-text-sm)] text-[var(--rs-color-text-soft)] leading-relaxed max-w-2xl mx-auto">
+              ReadShelf was founded to give books a second chapter. We connect readers, students, and independent book lovers across India to buy, sell, and circulate authentic physical copies with zero listing fees and protected escrow deliveries.
+            </p>
+          </div>
+        </section>
+
+        {/* FAQ Section */}
+        <section id="faq" className="py-12 border-b border-[var(--rs-border-width)] border-[var(--rs-color-border)]">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="text-center mb-6">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--rs-color-primary)]">Help & Questions</span>
+              <h2 ref={revealOnce} className="text-xl sm:text-2xl font-bold font-display text-[var(--rs-color-text)]">Frequently Asked Questions</h2>
+            </div>
+
+            <div className="space-y-3 text-[var(--rs-text-xs)] sm:text-[var(--rs-text-sm)]">
+              <div className="p-4 rounded bg-[var(--rs-color-surface)] border border-[var(--rs-color-border)]">
+                <h4 className="font-bold text-[var(--rs-color-text)]">How is book condition verified?</h4>
+                <p className="text-[var(--rs-color-text-soft)] mt-1 text-[var(--rs-text-xs)] leading-relaxed">
+                  Every listed volume is catalogued by its binding, pages, and spine status. In addition, our 48-hour escrow protection ensures that if a received volume differs from its condition description, you receive a full refund.
+                </p>
+              </div>
+
+              <div className="p-4 rounded bg-[var(--rs-color-surface)] border border-[var(--rs-color-border)]">
+                <h4 className="font-bold text-[var(--rs-color-text)]">How does courier dispatch work in India?</h4>
+                <p className="text-[var(--rs-color-text-soft)] mt-1 text-[var(--rs-text-xs)] leading-relaxed">
+                  We provide flat ₹49 standard tracked shipping across all Indian pincodes, with complimentary shipping on orders above ₹499. Prepaid waybills are generated directly for sellers.
+                </p>
+              </div>
+
+              <div className="p-4 rounded bg-[var(--rs-color-surface)] border border-[var(--rs-color-border)]">
+                <h4 className="font-bold text-[var(--rs-color-text)]">Can I list books from my own personal shelf?</h4>
+                <p className="text-[var(--rs-color-text-soft)] mt-1 text-[var(--rs-text-xs)] leading-relaxed">
+                  Yes! Click "Sell a Book" in the navigation bar to enter an ISBN. Title and edition details will automatically autofill, and your listing will be ready for readers immediately with zero listing fees.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        </>}
       </main>
 
-      {/* Footer */}
+      {/* 10. Complete Bookstore Footer */}
       <Footer
         onNavigateSection={scrollToSection}
-        onOpenSellModal={() => setIsSellModalOpen(true)}
         onOpenTerms={() => setIsTermsOpen(true)}
         onOpenPrivacy={() => setIsPrivacyOpen(true)}
       />
 
-      {/* Floating Toast Notification */}
-      <Toast toast={toast} onClose={() => setToast(null)} />
-
       {/* Modals & Drawers */}
-      <BookDetailsModal
-        book={selectedBook}
-        onClose={() => setSelectedBook(null)}
-        onAddToCart={handleAddToCart}
-        isInCart={selectedBook ? cartItems.some(i => i.id === selectedBook.id) : false}
-        onToggleWishlist={handleToggleWishlist}
-        isWishlisted={selectedBook ? wishlistItems.some(i => i.id === selectedBook.id) : false}
-        onBuyNow={handleInstantBuyNow}
-      />
 
-      <SellBookModal
-        isOpen={isSellModalOpen}
+
+      {isSellModalOpen && <SellBookModal
+        categories={categories} books={books} onUser={setCurrentUser}
         onClose={() => setIsSellModalOpen(false)}
         onBookCreated={handleBookCreated}
         currentUser={currentUser}
-      />
+      />}
 
       <CartDrawer
         isOpen={isCartOpen}
@@ -514,14 +382,18 @@ export default function App() {
         cartItems={cartItems}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveFromCart}
-        onProceedToCheckout={handleProceedToCheckout}
+        onProceedToCheckout={(data) => {
+          setCheckoutData(data);
+          setIsCartOpen(false);
+          setIsCheckoutOpen(true);
+        }}
       />
 
       <WishlistDrawer
         isOpen={isWishlistOpen}
         onClose={() => setIsWishlistOpen(false)}
         wishlistItems={wishlistItems}
-        onRemoveWishlist={(id) => setWishlistItems(prev => prev.filter(i => i.id !== id))}
+        onRemoveWishlist={(id) => setWishlistItems(prev => prev.filter(b => b.id !== id))}
         onMoveToCart={handleMoveWishlistToCart}
       />
 
@@ -529,17 +401,38 @@ export default function App() {
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         checkoutData={checkoutData}
-        onOrderCompleted={handleOrderCompleted}
+        user={user}
+        onRequireAuth={() => {
+          setAuthModalMode('login');
+          setIsAuthModalOpen(true);
+        }}
+        onViewOrders={() => setIsOrdersOpen(true)}
+        onOrderCompleted={(orderId) => {
+          setCartItems([]);
+          showToast(`Order #${orderId} confirmed`, 'success');
+        }}
       />
 
-      <AuthModal
-        isOpen={isAuthModalOpen}
+      <OrdersModal
+        isOpen={isOrdersOpen}
+        onClose={() => setIsOrdersOpen(false)}
+        user={user}
+        onRequireAuth={() => {
+          setAuthModalMode('login');
+          setIsAuthModalOpen(true);
+        }}
+      />
+
+      {isAuthModalOpen && <AuthModal
+        isOpen
         onClose={() => setIsAuthModalOpen(false)}
         initialMode={authModalMode}
-        onLoginSuccess={handleLoginSuccess}
-      />
+        onLoginSuccess={(user) => {
+          setCurrentUser(user);
+          showToast(`Welcome back, ${user.name}`, 'success');
+        }}
+      />}
 
-      {/* Legal Pages (Rules 26 and 27) */}
       <TermsModal
         isOpen={isTermsOpen}
         onClose={() => setIsTermsOpen(false)}
@@ -549,6 +442,15 @@ export default function App() {
         isOpen={isPrivacyOpen}
         onClose={() => setIsPrivacyOpen(false)}
       />
+
+      {/* Floating Notifications */}
+      {toast && (
+        <Toast
+          key={toast.id}
+          toast={toast}
+          onClose={() => setToast(null)}
+        />
+      )}
 
     </div>
   );

@@ -1,45 +1,53 @@
 /**
  * Centralized INR Currency Formatting Utility
  *
- * Exchange Rate: 1 USD = ₹96.78
- * All USD prices are converted using: INR price = USD price × 96.78
+ * All prices are natively in Indian Rupees (INR).
+ * No currency conversion is performed.
  * Formatted using Indian numbering system (en-IN locale).
  */
-
-export const USD_TO_INR_RATE = 96.78;
-
-export function usdToInr(usd) {
-  if (typeof usd !== 'number' || isNaN(usd)) return 0;
-  return Number((usd * USD_TO_INR_RATE).toFixed(2));
-}
 
 const inrFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
 });
 
 /**
- * Format a price in INR using Indian locale.
- * e.g. 96.78 → "₹96.78", 2419.50 → "₹2,419.50"
- *
+ * Format a 
+ *price in INR using Indian locale.
+ * e.g. 499 → "₹499", 2419 → "₹2,419"
  * @param {number} amount - Price in INR
  * @returns {string} Formatted price string with ₹ symbol and Indian commas
  */
 export function formatPrice(amount) {
-  if (typeof amount !== 'number' || isNaN(amount)) return '₹0.00';
-  return inrFormatter.format(amount);
+  if (typeof amount !== 'number' || isNaN(amount)) return '₹0';
+  return inrFormatter.format(Math.round(amount));
 }
 
 /**
- * Free shipping threshold converted from $25.00:
- * $25.00 × 96.78 = ₹2,419.50
+ * Format a price in INR using Indian locale.
+ * Returns "Price unavailable" if the price is null or undefined.
+ * Returns ₹0 only if the price is genuinely 0 (free book).
+ *
+ * @param {number|null|undefined} amount - Price in INR
+ * @returns {string} Formatted price string or "Price unavailable"
  */
-export const FREE_SHIPPING_THRESHOLD = 2419.50;
+export function formatPriceOrUnavailable(amount) {
+  if (amount === null || amount === undefined) {
+    return 'Price unavailable';
+  }
+  return formatPrice(amount);
+}
 
 /**
- * Standard shipping fee converted from $2.99:
- * $2.99 × 96.78 = ₹289.37
+ * Free shipping threshold: ₹499
+ * Orders at or above this amount get free standard delivery.
  */
-export const STANDARD_SHIPPING_FEE = 289.37;
+export const FREE_SHIPPING_THRESHOLD = 499;
+
+/**
+ * Standard shipping fee: ₹49
+ * Applied to orders below the free shipping threshold.
+ */
+export const STANDARD_SHIPPING_FEE = 49;

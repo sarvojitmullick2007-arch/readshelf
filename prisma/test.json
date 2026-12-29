@@ -1,0 +1,21 @@
+[
+  {
+    "title": "Test",
+    "slug": "test",
+    "authors": "Test Author",
+    "isbn13": "9780000000000",
+    "description": "Test",
+    "publisher": "Test",
+    "language": "English",
+    "pages": 100,
+    "publishedYear": 2020,
+    "format": "Paperback",
+    "categoryName": "Fiction",
+    "coverImage": "https://example.com/test.jpg",
+    "edition": "Test Edition",
+    "referencePricePaise": 10000,
+    "originalMrpPaise": 15000,
+    "priceSource": "Test",
+    "priceCheckedAt": "2024-01-01"
+  }
+]

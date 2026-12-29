@@ -81,3 +81,23 @@ export function formatDate(date: string | Date | number): string {
     year: 'numeric',
   }).format(new Date(date));
 }
+
+/**
+ * Format a price in paise for display.
+ * Returns "Price unavailable" if the price is null or undefined.
+ * Returns ₹0 only if the price is genuinely 0 (free book).
+ */
+export function formatPriceOrUnavailable(paise: number | null | undefined): string {
+  if (paise === null || paise === undefined) {
+    return 'Price unavailable';
+  }
+  return formatPrice(paise);
+}
+
+/**
+ * Check if a price value is genuinely missing (null or undefined).
+ * A price of 0 is considered valid (free book), not missing.
+ */
+export function isPriceMissing(paise: number | null | undefined): boolean {
+  return paise === null || paise === undefined;
+}

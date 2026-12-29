@@ -1,173 +1,125 @@
-import React, { useState } from 'react';
-import { BookOpenIcon, MailIcon, CheckCircleIcon, ArrowRightIcon } from './icons';
+import React from 'react';
+import { 
+  BookOpenIcon, 
+  MapPinIcon, 
+  ShieldCheckIcon, 
+  HeartIcon, 
+  CheckCircleIcon 
+} from './icons';
 
-export default function Footer({ onNavigateSection, onOpenSellModal, onOpenTerms, onOpenPrivacy }) {
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setSubscribed(true);
-    setTimeout(() => {
-      setEmail('');
-      setSubscribed(false);
-    }, 4000);
-  };
-
+export default function Footer({ onNavigateSection, onOpenTerms, onOpenPrivacy }) {
   return (
-    <footer className="bg-[#121417] text-stone-300 border-t border-[#2c333d]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
-        
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10">
-          
-          {/* Brand Info */}
-          <div className="md:col-span-5 space-y-3.5">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded bg-[#b45309] flex items-center justify-center text-[#faf8f5]">
-                <BookOpenIcon size={17} />
+    <footer className="bg-[#0B1120] text-slate-300 border-t border-[#1E293B] text-xs">
+      
+      {/* Upper Feature Highlights (Bookchor trust row) */}
+      <div className="border-b border-[#1E293B] py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded bg-[#131E32] text-[#38BDF8] flex items-center justify-center shrink-0">
+                <CheckCircleIcon size={18} />
               </div>
-              <span className="text-lg font-bold font-display text-white tracking-tight">
-                Read<span className="text-[#b45309]">Shelf</span>
-              </span>
+              <div>
+                <h4 className="font-semibold text-white text-sm">Genuine & Verified</h4>
+                <p className="text-slate-400 text-[11px] mt-0.5">Every volume inspected before dispatch</p>
+              </div>
             </div>
 
-            <p className="text-xs text-stone-400 max-w-sm leading-relaxed">
-              ReadShelf is a peer-to-peer sustainable book exchange network. We empower readers to circulate pre-loved volumes, minimize paper pulp production, and discover verified editions at honest market rates.
-            </p>
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded bg-[#131E32] text-[#38BDF8] flex items-center justify-center shrink-0">
+                <ShieldCheckIcon size={18} />
+              </div>
+              <div>
+                <h4 className="font-semibold text-white text-sm">Escrow Protection</h4>
+                <p className="text-slate-400 text-[11px] mt-0.5">48-hour physical inspection guarantee</p>
+              </div>
+            </div>
 
-            <div className="flex items-center gap-2 text-xs text-stone-400 pt-1">
-              <CheckCircleIcon size={14} className="text-emerald-400" />
-              <span>Certified Sustainable Community Exchange</span>
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded bg-[#131E32] text-[#38BDF8] flex items-center justify-center shrink-0">
+                <MapPinIcon size={18} />
+              </div>
+              <div>
+                <h4 className="font-semibold text-white text-sm">Pan-India Courier</h4>
+                <p className="text-slate-400 text-[11px] mt-0.5">Tracked subsidized nationwide delivery</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded bg-[#131E32] text-[#38BDF8] flex items-center justify-center shrink-0">
+                <HeartIcon size={18} />
+              </div>
+              <div>
+                <h4 className="font-semibold text-white text-sm">Circular Reading</h4>
+                <p className="text-slate-400 text-[11px] mt-0.5">Keep books circulating from reader to reader</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Footer Links */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+          
+          {/* Brand Col */}
+          <div className="md:col-span-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded bg-[#38BDF8] text-[#0F172A] flex items-center justify-center">
+                <BookOpenIcon size={18} />
+              </div>
+              <span className="text-lg font-bold font-display text-white">
+                Read<span className="text-[#FB923C]">Shelf</span>
+              </span>
+            </div>
+            <p className="text-slate-400 text-xs leading-relaxed max-w-sm">
+              ReadShelf is a curated online bookstore for pre-read and authentic volumes across India. Connect directly with verified readers and bookstores with safe delivery and zero listing fees.
+            </p>
+            <div className="text-[11px] text-slate-500 pt-2">
+              Technology: React &bull; Vite &bull; Node.js Express &bull; Neon PostgreSQL
             </div>
           </div>
 
           {/* Quick Links */}
           <div className="md:col-span-2 space-y-2.5">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              Marketplace
-            </h4>
-            <ul className="space-y-2 text-xs text-stone-400">
-              <li>
-                <button 
-                  onClick={() => onNavigateSection('books')}
-                  className="hover:text-amber-400"
-                >
-                  Browse Catalog
-                </button>
-              </li>
-              <li>
-                <button 
-                  onClick={() => onNavigateSection('categories')}
-                  className="hover:text-amber-400"
-                >
-                  Genre Index
-                </button>
-              </li>
-              <li>
-                <button 
-                  onClick={() => onNavigateSection('grader')}
-                  className="hover:text-amber-400"
-                >
-                  Condition Grader
-                </button>
-              </li>
-              <li>
-                <button 
-                  onClick={onOpenSellModal}
-                  className="hover:text-amber-400 text-amber-500 font-semibold"
-                >
-                  List a Book
-                </button>
-              </li>
-              <li>
-                <button 
-                  onClick={() => onNavigateSection('how-it-works')}
-                  className="hover:text-amber-400"
-                >
-                  How It Works
-                </button>
-              </li>
+            <h4 className="text-white font-semibold text-xs uppercase tracking-wider">Bookstore</h4>
+            <ul className="space-y-1.5 text-slate-400">
+              <li><button onClick={() => onNavigateSection('home')} className="hover:text-white transition-colors">Home</button></li>
+              <li><button onClick={() => onNavigateSection('catalog')} className="hover:text-white transition-colors">All 100 Books</button></li>
+              <li><button onClick={() => onNavigateSection('bestsellers')} className="hover:text-white transition-colors">Literary Essentials</button></li>
+              <li><button onClick={() => onNavigateSection('collections')} className="hover:text-white transition-colors">Curated Collections</button></li>
             </ul>
           </div>
 
-          {/* Trust & Legal */}
-          <div className="md:col-span-2 space-y-2.5">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              Trust & Legal
-            </h4>
-            <ul className="space-y-2 text-xs text-stone-400">
-              <li>
-                <button onClick={onOpenTerms} className="hover:text-amber-400 text-left">
-                  Terms of Service
-                </button>
-              </li>
-              <li>
-                <button onClick={onOpenPrivacy} className="hover:text-amber-400 text-left">
-                  Privacy Policy
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigateSection('how-it-works')} className="hover:text-amber-400 text-left">
-                  Buyer Protection Guarantee
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigateSection('grader')} className="hover:text-amber-400 text-left">
-                  Grading Guidelines
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Newsletter Subscribe */}
+          {/* Sell & Support */}
           <div className="md:col-span-3 space-y-2.5">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-              Catalog Digest
-            </h4>
-            <p className="text-xs text-stone-400">
-              Receive updates on verified first editions, condition grading tools, and curated community book drops.
+            <h4 className="text-white font-semibold text-xs uppercase tracking-wider">Reader Services</h4>
+            <ul className="space-y-1.5 text-slate-400">
+              <li><button onClick={() => onNavigateSection('sell')} className="hover:text-white transition-colors">Sell a Book</button></li>
+              <li><button onClick={() => onNavigateSection('about')} className="hover:text-white transition-colors">About ReadShelf</button></li>
+              <li><button onClick={() => onNavigateSection('faq')} className="hover:text-white transition-colors">Frequently Asked Questions</button></li>
+              <li><button onClick={onOpenTerms} className="hover:text-white transition-colors">Terms of Service</button></li>
+              <li><button onClick={onOpenPrivacy} className="hover:text-white transition-colors">Privacy Notice</button></li>
+            </ul>
+          </div>
+
+          {/* Payment & Security */}
+          <div className="md:col-span-2 space-y-2.5">
+            <h4 className="text-white font-semibold text-xs uppercase tracking-wider">Security</h4>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              Escrow funds released only after package delivery and reader physical verification window.
             </p>
-
-            <form onSubmit={handleSubscribe} className="space-y-2">
-              <div className="relative">
-                <MailIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="reader@domain.org"
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#181b20] rounded border border-[#2c333d] text-white placeholder-stone-500 focus:outline-none focus:border-[#b45309]"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2 px-3 rounded bg-[#b45309] hover:bg-[#92400e] text-[#faf8f5] font-semibold text-xs flex items-center justify-center gap-1.5"
-              >
-                <span>Subscribe to Digest</span>
-                <ArrowRightIcon size={13} />
-              </button>
-            </form>
-
-            {subscribed && (
-              <p className="text-xs text-emerald-400 font-medium">
-                Subscription confirmed. Welcome to the ReadShelf community.
-              </p>
-            )}
           </div>
 
         </div>
 
-        {/* Bottom copyright */}
-        <div className="mt-10 pt-6 border-t border-[#2c333d] text-xs text-stone-500 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>&copy; 2026 ReadShelf Marketplace. All rights reserved.</p>
-          <div className="flex items-center gap-1.5 text-stone-400">
-            <span>Built for sustainable reading and transparent exchange.</span>
-          </div>
+        {/* Bottom Copyright */}
+        <div className="mt-8 pt-6 border-t border-[#1E293B] flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
+          <span>&copy; {new Date().getFullYear()} ReadShelf Books. All rights reserved.</span>
+          <span>Curated Indian Online Bookstore Platform</span>
         </div>
-
       </div>
+
     </footer>
   );
 }

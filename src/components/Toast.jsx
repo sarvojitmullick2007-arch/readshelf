@@ -16,7 +16,7 @@ export default function Toast({ toast, onClose }) {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+    <div role={toast.type === 'error' ? 'alert' : 'status'} className="shop-toast fixed bottom-5 right-5 z-50 max-w-sm">
       <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded bg-[#faf8f5] dark:bg-[#181b20] border border-[#ded7c8] dark:border-[#2c333d] text-xs font-medium text-[#1c1917] dark:text-[#f4f2ed]">
         {getIcon()}
         <span className="flex-1 leading-normal">{toast.message}</span>

@@ -1,123 +1,92 @@
-import React from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import BookCard from './BookCard';
-import { BookXIcon, PlusCircleIcon, RotateCcwIcon } from './icons';
+import { BookOpenIcon, RotateCcwIcon } from './icons';
 
 export default function BookGrid({
-  books,
+  books = [],
   onOpenBook,
   onAddToCart,
-  cartItems,
+  cartItems = [],
   onToggleWishlist,
-  wishlistItems,
-  viewMode,
+  wishlistItems = [],
+  viewMode = 'grid',
   onResetFilters,
-  onOpenSellModal,
+  animateResults = false,
   isLoading = false
 }) {
-  const isBookInCart = (bookId) => {
-    return cartItems.some(item => item.id === bookId);
-  };
+  const grid = useRef(null);
+  const order = animateResults && books.map(book => book.id || book.slug).join('|');
+  useLayoutEffect(() => {
+    const node = grid.current;
+    if (!animateResults || !node?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animation = node.animate([{ opacity: .75, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], {
+      duration: 175, easing: 'ease-out',
+    });
+    return () => animation.cancel();
+  }, [order, viewMode, animateResults]);
 
-  const isBookInWishlist = (bookId) => {
-    return wishlistItems.some(item => item.id === bookId);
-  };
+  const isBookInCart = (bookId) => cartItems.some(item => item.id === bookId);
+  const isBookInWishlist = (bookId) => wishlistItems.some(item => item.id === bookId);
 
-  // Skeleton Loader for Asynchronous Content (Strict Rule 21)
   if (isLoading) {
     return (
-      <div id="books" className="scroll-mt-24">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {[1, 2, 3, 4].map((n) => (
-            <div
-              key={n}
-              className="bg-[#faf8f5] dark:bg-[#181b20] border border-[#ded7c8] dark:border-[#2c333d] rounded-lg p-4 space-y-4 animate-pulse"
-            >
-              <div className="w-full h-64 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
-              <div className="space-y-2">
-                <div className="w-20 h-4 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
-                <div className="w-3/4 h-5 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
-                <div className="w-1/2 h-3 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
-              </div>
-              <div className="pt-2 flex justify-between items-center border-t border-[#ded7c8] dark:border-[#2c333d]">
-                <div className="w-16 h-5 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
-                <div className="w-20 h-7 bg-[#ede8dd] dark:bg-[#20252c] rounded" />
-              </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 book-loading">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+          <div key={n} className="bg-[var(--rs-color-surface)] border border-[var(--rs-color-border)] rounded-[var(--rs-border-radius-lg)] p-3.5 space-y-3">
+            <div className="w-full h-56 sm:h-64 bg-[var(--rs-color-surface-soft)] rounded" />
+            <div className="w-20 h-3 bg-[var(--rs-color-surface-soft)] rounded" />
+            <div className="w-3/4 h-4 bg-[var(--rs-color-surface-soft)] rounded" />
+            <div className="w-1/2 h-3 bg-[var(--rs-color-surface-soft)] rounded" />
+            <div className="pt-2 flex justify-between items-center border-t border-[var(--rs-color-border)]">
+              <div className="w-16 h-4 bg-[var(--rs-color-surface-soft)] rounded" />
+              <div className="w-14 h-6 bg-[var(--rs-color-surface-soft)] rounded" />
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     );
   }
 
-  // Meaningful Empty State
   if (books.length === 0) {
     return (
-      <div className="bg-[#faf8f5] dark:bg-[#181b20] rounded-lg border border-[#ded7c8] dark:border-[#2c333d] p-10 text-center max-w-lg mx-auto my-8">
-        <div className="w-12 h-12 rounded bg-[#ede8dd] dark:bg-[#20252c] text-[#b45309] flex items-center justify-center mx-auto mb-3">
-          <BookXIcon size={24} />
+      <div className="bg-[var(--rs-color-surface)] border border-[var(--rs-color-border)] rounded-[var(--rs-border-radius-lg)] p-10 text-center max-w-md mx-auto my-6">
+        <div className="w-12 h-12 rounded bg-[var(--rs-color-surface-soft)] text-[var(--rs-color-primary)] flex items-center justify-center mx-auto mb-3">
+          <BookOpenIcon size={24} />
         </div>
-        <h3 className="font-display font-bold text-lg text-[#1c1917] dark:text-[#f4f2ed] mb-1">
-          No catalog books matched your criteria
+        <h3 className="font-display font-bold text-[var(--rs-text-base)] text-[var(--rs-color-text)] mb-1">
+          No books matched your criteria
         </h3>
-        <p className="text-xs text-stone-500 mb-5 leading-relaxed">
-          Try clearing search keywords, selecting another genre from the index, or widening the price filter.
+        <p className="text-[var(--rs-text-xs)] text-[var(--rs-color-text-soft)] mb-4">
+          Try clearing search keywords or selecting another category from the index.
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-2.5">
+        {onResetFilters && (
           <button
             onClick={onResetFilters}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-semibold bg-[#ede8dd] hover:bg-[#ded7c8] dark:bg-[#20252c] dark:hover:bg-[#2c333d] text-[#1c1917] dark:text-[#f4f2ed] border border-[#ded7c8] dark:border-[#2c333d]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-[var(--rs-text-xs)] font-semibold bg-[var(--rs-color-surface-soft)] hover:bg-[var(--rs-color-border-soft)] text-[var(--rs-color-text)] border border-[var(--rs-color-border)] transition-colors"
           >
             <RotateCcwIcon size={13} />
             <span>Clear Filters</span>
           </button>
-
-          <button
-            onClick={onOpenSellModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-semibold bg-[#b45309] hover:bg-[#92400e] text-[#faf8f5]"
-          >
-            <PlusCircleIcon size={13} />
-            <span>List This Book First</span>
-          </button>
-        </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div id="books" className="scroll-mt-24">
-      {viewMode === 'grid' ? (
-        /* 2-col on sm/md, 4-col on lg/xl (Avoids 3 feature cards in a row - Rule 6) */
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {books.map((book) => (
-            <BookCard
-              key={book.id}
-              book={book}
-              onOpenBook={onOpenBook}
-              onAddToCart={onAddToCart}
-              isInCart={isBookInCart(book.id)}
-              onToggleWishlist={onToggleWishlist}
-              isWishlisted={isBookInWishlist(book.id)}
-              viewMode="grid"
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {books.map((book) => (
-            <BookCard
-              key={book.id}
-              book={book}
-              onOpenBook={onOpenBook}
-              onAddToCart={onAddToCart}
-              isInCart={isBookInCart(book.id)}
-              onToggleWishlist={onToggleWishlist}
-              isWishlisted={isBookInWishlist(book.id)}
-              viewMode="list"
-            />
-          ))}
-        </div>
-      )}
+    <div ref={grid} className={viewMode === 'grid' ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4' : 'space-y-3'}>
+      {books.map(book => (
+        <BookCard
+          key={book.id || book.slug}
+          book={book}
+          onOpenBook={onOpenBook}
+          onAddToCart={onAddToCart}
+          isInCart={isBookInCart(book.id)}
+          onToggleWishlist={onToggleWishlist}
+          isWishlisted={isBookInWishlist(book.id)}
+          viewMode={viewMode}
+        />
+      ))}
     </div>
   );
 }

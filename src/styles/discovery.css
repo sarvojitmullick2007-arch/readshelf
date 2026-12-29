@@ -1,0 +1,212 @@
+.discovery {
+  --gutter: clamp(1rem, 3vw, 2rem);
+  --space: clamp(2.75rem, 5vw, 4.75rem);
+  --rule: 1px solid var(--rs-color-border);
+  --ink: var(--rs-color-text);
+  --accent: var(--rs-color-primary);
+}
+.discovery-wrap {
+  max-width: var(--rs-max-width);
+  margin-inline: auto;
+  padding: var(--space) var(--gutter);
+}
+.discovery h2 {
+  font: 500 clamp(2rem, 3.55vw, 3rem)/1.08 var(--rs-font-serif);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.discovery p { margin: .75rem 0 0; line-height: 1.65; color: var(--rs-color-text-soft); }
+.discovery button { color: inherit; }
+.genre-mosaic {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.8rem;
+}
+.genre-link {
+  --paper: var(--rs-color-surface-soft);
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: .8rem;
+  text-align: left;
+  min-width: 0;
+}
+.illustrated {
+  grid-column: span 5;
+  background: var(--paper);
+  border-radius: var(--rs-border-radius-lg);
+  min-height: clamp(9rem, 13vw, 11rem);
+  padding: clamp(1.25rem, 2.4vw, 2rem);
+  overflow: hidden;
+  isolation: isolate;
+}
+.illustrated:first-child {
+  grid-column: span 7;
+  grid-row: span 2;
+  align-items: flex-start;
+}
+.illustrated:nth-child(2) {
+  --paper: var(--ink);
+  color: var(--rs-color-bg);
+}
+.dark .illustrated:nth-child(2) {
+  --paper: var(--rs-color-surface);
+  color: var(--ink);
+}
+.illustrated:nth-child(3) { --paper: color-mix(in srgb, var(--accent) 13%, var(--rs-color-bg)); }
+.genre-art { position: absolute; inset: 0 0 0 48%; z-index: -1; pointer-events: none; }
+.illustrated:first-child .genre-art { inset: 0; }
+.genre-art svg { width: 100%; height: 100%; display: block; }
+.genre-label { display: grid; gap: .35rem; font: 500 clamp(1.45rem, 2.45vw, 2.1rem)/1.1 var(--rs-font-serif); letter-spacing: -.035em; }
+.illustrated:first-child .genre-label { font-size: clamp(2.1rem, 3.45vw, 3.25rem); }
+.genre-label small { font: 450 .8rem/1.35 var(--rs-font-sans); letter-spacing: normal; }
+.genre-arrow { flex: none; }
+.illustrated .genre-arrow { position: absolute; bottom: 1rem; left: clamp(1.25rem, 2.4vw, 2rem); }
+.illustrated:first-child .genre-arrow { inset: 1rem 1rem auto auto; }
+.compact-genre {
+  grid-column: span 3;
+  border-bottom: var(--rule);
+  min-height: 4.25rem;
+  padding: .6rem .25rem;
+}
+.compact-genre .genre-label { font-size: 1.13rem; letter-spacing: -.015em; }
+.compact-genre small { font-size: .75rem; color: var(--rs-color-text-muted); }
+.genre-icon { color: var(--accent); flex: none; }
+.compact-genre .genre-arrow { margin-left: auto; color: var(--rs-color-text-muted); }
+.compact-genre:is(:hover,:focus-visible), .compact-genre:last-child { color: var(--accent); }
+
+/* A full-width shelf, a side introduction, a reading list and a compact arrivals row. */
+.curated { border-top: var(--rule); }
+.shelf-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
+.shelf-heading p { max-width: 37rem; }
+.shelf-heading button, .seller-feature button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  min-height: 44px;
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.shelf-heading button:hover { text-decoration: underline; text-underline-offset: .32em; }
+.shelf-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1rem, 2.6vw, 2.25rem); }
+.shelf-placeholder { grid-column: 1 / -1; min-height: 18rem; }
+.shelf-book { display: flex; flex-direction: column; gap: .65rem; }
+.shelf-open { text-align: left; width: 100%; flex: 1; display: flex; flex-direction: column; gap: 1.25rem; }
+.shelf-cover {
+  display: block;
+  width: 100%;
+  height: clamp(12rem, 21vw, 17rem);
+  padding: .65rem 0;
+}
+.shelf-cover img, .seller-art img { filter: drop-shadow(0 3px 2px #211e1b22) drop-shadow(0 8px 8px #211e1b26); }
+.shelf-info { display: grid; gap: .35rem; }
+.shelf-info strong { font: 550 clamp(1.1rem, 1.65vw, 1.4rem)/1.14 var(--rs-font-serif); letter-spacing: -.024em; text-wrap: pretty; }
+.shelf-info small { color: var(--rs-color-text-soft); font-size: .825rem; }
+.shelf-tools { display: flex; align-items: center; gap: .125rem; border-top: var(--rule); padding-top: .5rem; }
+.shelf-tools span { margin-right: auto; font-size: .825rem; font-weight: 550; line-height: 1.35; }
+.shelf-tools button { display: grid; place-items: center; min-width: 36px; height: 38px; border-radius: 50%; }
+.shelf-book:is(:hover,:focus-within) strong, .shelf-tools :is(.in-bag, [aria-pressed=true], button:hover) { color: var(--accent); }
+.shelf-tools button:hover { background: var(--rs-color-bg); }
+#bestsellers, #recent { background: var(--rs-color-surface); }
+#bestsellers .shelf-heading { align-items: center; }
+#bestsellers .shelf-cover { background: var(--rs-color-bg); border-radius: var(--rs-border-radius); padding: 1.25rem .5rem; }
+#collections { background: var(--rs-color-surface-soft); }
+#collections .discovery-wrap { display: grid; grid-template-columns: 3fr 8fr; gap: var(--space); align-items: center; }
+#collections .shelf-heading { display: block; margin-bottom: 0; }
+#collections .shelf-heading button { margin-top: 1rem; }
+#collections .shelf-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#collections .shelf-cover { height: clamp(11rem, 18vw, 15rem); }
+#philosophy .shelf-heading { display: block; text-align: center; }
+#philosophy p { margin-inline: auto; }
+#philosophy .shelf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#philosophy .shelf-book { display: grid; grid-template-rows: 1fr auto; border-top: var(--rule); padding-top: 1.25rem; }
+#philosophy .shelf-open { display: grid; grid-template-columns: 32% 1fr; align-items: center; grid-area: 1/1/3/2; }
+#philosophy .shelf-cover { height: clamp(9rem, 14vw, 11rem); }
+#philosophy .shelf-info { padding-bottom: 2.5rem; }
+#philosophy .shelf-tools { grid-area: 2/1/3/2; margin-left: calc(32% + 1.25rem); border: 0; z-index: 1; }
+#recent .shelf-cover { height: clamp(10rem, 17vw, 14rem); }
+#recent .shelf-row { border-top: var(--rule); padding-top: 1.75rem; }
+
+.seller-feature {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  align-items: center;
+  gap: 2rem;
+  border-radius: var(--rs-border-radius-lg);
+  padding: clamp(2rem, 5vw, 4.5rem);
+  background: var(--rs-color-surface-soft);
+}
+.seller-feature p { max-width: 28rem; }
+.seller-feature button {
+  margin-top: 1.65rem;
+  padding: .8rem 1.5rem;
+  background: var(--accent);
+  color: var(--rs-on-primary);
+  border-radius: var(--rs-border-radius);
+}
+.seller-feature button:hover { background: var(--rs-color-primary-hover); }
+.seller-art { display: flex; align-items: center; justify-content: center; }
+.seller-art > span { width: 43%; aspect-ratio: 2 / 3; rotate: -10deg; translate: 0 -5%; }
+.seller-art > span + span { rotate: 9deg; translate: 0 5%; }
+@media (max-width: 62rem) {
+  .compact-genre { grid-column: span 4; }
+  .illustrated:first-child { grid-column: span 6; }
+  .illustrated { grid-column: span 6; }
+  #collections .discovery-wrap { grid-template-columns: 1fr; gap: 1.5rem; }
+  #collections .shelf-heading { display: flex; }
+  .shelf-tools span { font-size: .75rem; }
+}
+@media (max-width: 47.99rem) {
+  .genre-mosaic { gap: .75rem; }
+  .illustrated:first-child { grid-column: span 12; grid-row: auto; min-height: clamp(12rem, 53vw, 17rem); }
+  .illustrated { grid-column: span 6; align-items: start; padding: 1rem; min-height: 12rem; }
+  .illustrated:not(:first-child) .genre-art { inset: 38% 0 0 12%; }
+  .illustrated:not(:first-child) .genre-arrow { inset: auto auto .75rem .65rem; }
+  .illustrated:nth-child(3) .genre-art { left: 22%; }
+  .compact-genre { grid-column: span 6; gap: .45rem; }
+  .compact-genre .genre-label { font-size: 1rem; }
+  .compact-genre .genre-arrow { width: 15px; }
+  .shelf-heading, #collections .shelf-heading { display: block; margin-bottom: 1rem; }
+  #collections .shelf-heading button { margin: 0; }
+  .shelf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 1rem; }
+  #philosophy .shelf-row { grid-template-columns: 1fr; gap: .75rem; }
+  #philosophy .shelf-heading { text-align: left; }
+  .shelf-cover, #bestsellers .shelf-cover { height: clamp(10rem, 48vw, 14rem); padding: .65rem .25rem; }
+  .shelf-open { gap: .85rem; }
+  .seller-feature { grid-template-columns: 1fr; padding: 2rem 1.4rem; }
+  .seller-art { width: min(85%, 18rem); margin: .75rem auto; }
+}
+@media (max-width: 38rem) {
+  #collections .shelf-row { grid-template-columns: 1fr; gap: 1.4rem; }
+  #collections .shelf-book { display: grid; grid-template-rows: 1fr auto; }
+  #collections .shelf-open { display: grid; grid-template-columns: 32% 1fr; align-items: center; grid-area: 1/1/3/2; }
+  #collections .shelf-cover { height: 9rem; }
+  #collections .shelf-info { padding-bottom: 2.5rem; }
+  #collections .shelf-tools { grid-area: 2/1/3/2; margin-left: calc(32% + 1.25rem); border: 0; z-index: 1; }
+  .shelf-tools button { min-width: 32px; height: 38px; }
+}
+@media (max-width: 23rem) {
+  .compact-genre .genre-icon { display: none; }
+  .illustrated .genre-label { font-size: 1.18rem; }
+  .shelf-tools { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .genre-link.in-view { animation: arrive .48s var(--rs-ease) var(--delay) backwards; }
+  .seller-feature.in-view > div { animation: arrive .55s var(--rs-ease) backwards; }
+  .seller-feature.in-view .seller-art { animation-delay: .11s; }
+  .genre-art, .genre-label, .genre-arrow, .shelf-cover, .discovery button > svg {
+    transition: transform .4s var(--rs-ease);
+  }
+  .genre-link:is(:hover,:focus-visible) .genre-art { transform: scale(1.045) translateY(-2px); }
+  .genre-link:is(:hover,:focus-visible) .genre-label { transform: translateX(3px); }
+  .genre-link:is(:hover,:focus-visible) .genre-arrow { transform: translate(2px,-2px); }
+  .shelf-heading button:hover svg, .seller-feature button:hover svg { transform: translateX(4px); }
+  .shelf-open:is(:hover,:focus-visible) .shelf-cover { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .discovery *, .discovery button { transition: none; }
+}
